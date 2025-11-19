@@ -4,7 +4,7 @@ import { Card } from "@/components/retroui/Card";
 import { Badge } from "@/components/retroui/Badge";
 import { logout } from "@/lib/auth";
 import { getUserData, addToInventory, logConsumption } from "@/app/actions/dashboard-actions";
-import { Plus, Trash2, Upload, Utensils } from "lucide-react";
+import { Plus, Upload, Utensils } from "lucide-react";
 
 export default async function Dashboard() {
     const data = await getUserData();
@@ -20,7 +20,10 @@ export default async function Dashboard() {
                     <span className="font-head font-bold text-xl tracking-tight">DASHBOARD</span>
                 </div>
                 <div className="flex items-center gap-4">
-                    <span className="font-bold hidden sm:inline-block">Hello, {data.user.fullName}</span>
+                    {/* UPDATED: Link to Profile Page */}
+                    <Link href="/profile" className="font-bold hidden sm:inline-block hover:underline decoration-2 underline-offset-4">
+                        Hello, {data.user.fullName} 👤
+                    </Link>
                     <form action={async () => { "use server"; await logout(); }}>
                         <Button variant="destructive" size="sm" className="border-2 border-black font-bold rounded-none shadow-sm">
                             LOGOUT
@@ -127,9 +130,12 @@ export default async function Dashboard() {
                         <Card className="border-2 border-black p-6 bg-primary/20 rounded-none shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
                             <h3 className="font-head font-black uppercase mb-2">Quick Scan</h3>
                             <p className="text-sm mb-4">Upload a receipt or photo to auto-add items (Coming in Part 2).</p>
-                            <Button className="w-full border-2 border-black bg-white text-black font-bold rounded-none hover:bg-gray-50">
-                                <Upload className="mr-2 w-4 h-4"/> Upload Image
-                            </Button>
+                            {/* UPDATED: Link to Upload Page */}
+                            <Link href="/upload">
+                                <Button className="w-full border-2 border-black bg-white text-black font-bold rounded-none hover:bg-gray-50">
+                                    <Upload className="mr-2 w-4 h-4"/> Upload Image
+                                </Button>
+                            </Link>
                         </Card>
 
                         {/* Recent Logs */}
