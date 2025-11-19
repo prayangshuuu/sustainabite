@@ -6,6 +6,7 @@ import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { Role } from "@prisma/client";
+import { addDays } from "date-fns";
 
 // --- USER ACTIONS ---
 
@@ -69,6 +70,69 @@ export async function deleteUser(userId: string) {
 
     revalidatePath("/admin/users");
 }
+
+// --- INVENTORY ACTIONS ---
+
+export async function createInventoryItemByAdmin(formData: FormData) {
+    const userId = formData.get("userId") as string;
+    const name = formData.get("name") as string;
+    const quantity = Number(formData.get("quantity"));
+    const unit = formData.get("unit") as string;
+    const expiryDays = Number(formData.get("expiry"));
+    const category = formData.get("category") as string;
+
+    if (!userId || !name || !quantity || !unit || !expiryDays || !category) {
+        throw new Error("All fields are required.");
+    }
+
+    await prisma.inventoryItem.create({
+        data: {
+            userId,
+            name,
+            quantity,
+            unit,
+            category,
+            expiryDate: addDays(new Date(), expiryDays),
+        },
+    });
+
+    revalidatePath("/admin/inventory");
+    redirect("/admin/inventory");
+}
+
+export async function updateInventoryItemByAdmin(formData: FormData) {
+    const id = formData.get("id") as string;
+    const userId = formData.get("userId") as string;
+    const name = formData.get("name") as string;
+    const quantity = Number(formData.get("quantity"));
+    const unit = formData.get("unit") as string;
+    const expiryDate = new Date(formData.get("expiryDate") as string);
+    const category = formData.get("category") as string;
+
+    if (!id || !userId || !name || !quantity || !unit || !expiryDate || !category) {
+        throw new Error("All fields are required.");
+    }
+
+    await prisma.inventoryItem.update({
+        where: { id },
+        data: { userId, name, quantity, unit, expiryDate, category },
+    });
+
+    revalidatePath("/admin/inventory");
+    revalidatePath(`/admin/inventory/edit/${id}`);
+    redirect("/admin/inventory");
+}
+
+export async function deleteInventoryItem(itemId: string) {
+    if (!itemId) throw new Error("Item ID is required");
+
+    await prisma.inventoryItem.delete({
+        where: { id: itemId },
+    });
+
+    revalidatePath("/admin/inventory");
+}
+
 
 // --- SCAN (IMAGE UPLOAD) ACTIONS ---
 
@@ -207,7 +271,7 @@ export async function updateFoodReference(formData: FormData) {
     });
 
     revalidatePath("/admin/foods");
-    revalidatePath(`/admin/foods/edit/${id}`);
+revalidatePath(`/admin/foods/edit/${id}`);
     redirect("/admin/foods");
 }
 

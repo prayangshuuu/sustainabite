@@ -3,11 +3,12 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Users, Image, BookText, Wheat, BookOpen } from 'lucide-react';
+import { Home, Users, Image, BookText, Wheat, BookOpen, List } from 'lucide-react';
 
 const navItems = [
     { href: '/admin', label: 'Dashboard', icon: <Home className="w-4 h-4" /> },
     { href: '/admin/users', label: 'Users', icon: <Users className="w-4 h-4" /> },
+    { href: '/admin/inventory', label: 'Inventory', icon: <List className="w-4 h-4" /> },
     { href: '/admin/scans', label: 'Scans', icon: <Image className="w-4 h-4" /> },
     { href: '/admin/logs', label: 'Logs', icon: <BookText className="w-4 h-4" /> },
     { href: '/admin/foods', label: 'Foods', icon: <Wheat className="w-4 h-4" /> },
@@ -21,7 +22,7 @@ export function AdminNav() {
         <div className="bg-card border-2 border-border p-2 mb-8 shadow-md rounded-none">
             <div className="flex flex-wrap items-center gap-2">
                 {navItems.map(item => {
-                    const isActive = pathname === item.href;
+                    const isActive = pathname.startsWith(item.href) && (item.href !== '/admin' || pathname === '/admin');
                     return (
                         <Link key={item.href} href={item.href}>
                             <button 
