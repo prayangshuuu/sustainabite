@@ -1,39 +1,25 @@
 import Link from "next/link";
 import { Button } from "@/components/retroui/Button";
-import { Card } from "@/components/retroui/Card"; // <--- Only importing Card now
+import { Card } from "@/components/retroui/Card";
 import { Badge } from "@/components/retroui/Badge";
 import { ArrowRight, Leaf, Wallet, ListChecks } from "lucide-react";
+import { getSession } from "@/lib/auth";
+import { getUserData } from "@/app/actions/dashboard-actions";
+import { UserNavbar } from "@/components/layout/UserNavbar";
+import { GuestNavbar } from "@/components/layout/GuestNavbar";
 
-export default function Home() {
+export default async function Home() {
+    const session = await getSession();
+    const userData = session ? await getUserData() : null;
+
     return (
         <div className="min-h-screen bg-background text-foreground font-sans flex flex-col">
-            {/* --- NAVBAR --- */}
-            <header className="border-b-2 border-border bg-white">
-                <div className="container mx-auto px-4 h-16 flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 bg-primary border-2 border-black shadow-sm"></div>
-                        <span className="text-xl font-head font-bold tracking-tight">SUSTAINABITE</span>
-                    </div>
-
-                    <nav className="hidden md:flex items-center gap-6 font-bold text-sm">
-                        <Link href="#features" className="hover:underline underline-offset-4 decoration-2">FEATURES</Link>
-                        <Link href="#about" className="hover:underline underline-offset-4 decoration-2">ABOUT</Link>
-                    </nav>
-
-                    <div className="flex items-center gap-4">
-                        <Link href="/login">
-                            <Button variant="outline" className="border-2 border-black shadow-sm hover:shadow-md transition-all font-bold rounded-none">
-                                LOGIN
-                            </Button>
-                        </Link>
-                        <Link href="/register">
-                            <Button className="bg-primary text-black border-2 border-black shadow-sm hover:shadow-md transition-all font-bold rounded-none hover:bg-primary-hover">
-                                GET STARTED
-                            </Button>
-                        </Link>
-                    </div>
-                </div>
-            </header>
+            {/* --- DYNAMIC NAVBAR --- */}
+            {userData?.user ? (
+                <UserNavbar userName={userData.user.fullName} />
+            ) : (
+                <GuestNavbar />
+            )}
 
             {/* --- HERO SECTION --- */}
             <main className="flex-1">
