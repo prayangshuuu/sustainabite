@@ -12,7 +12,7 @@ export async function middleware(request: NextRequest) {
   // Define routes by role and authentication status
   const guestRoutes = ['/login', '/register'];
   const userRoutes = ['/dashboard', '/inventory', '/resources', '/profile'];
-  const adminRoutes = ['/admin']; // Add any other admin-specific routes
+  const adminRoutes = ['/admin'];
 
   let sessionPayload: any = null;
   if (sessionToken) {
@@ -20,7 +20,6 @@ export async function middleware(request: NextRequest) {
       const { payload } = await jwtVerify(sessionToken, SECRET_KEY, { algorithms: ['HS256'] });
       sessionPayload = payload;
     } catch (error) {
-      // Invalid token, clear it and redirect to login
       const response = NextResponse.redirect(new URL('/login', request.url));
       response.cookies.delete('session');
       return response;
@@ -31,19 +30,21 @@ export async function middleware(request: NextRequest) {
   const userRole = sessionPayload?.role;
 
   // 1. Redirect logged-in users from guest pages
-  if (isLoggedIn && guestRoutes.includes(pathname)) {
+  if (isLoggedIn && guestRoutes.some(p => pathname.startsWith(p))) {
     return NextResponse.redirect(new URL('/dashboard', request.url));
   }
 
-  // 2. Protect user routes
-  if (!isLoggedIn && (userRoutes.some(p => pathname.startsWith(p)) || adminRoutes.some(p => pathname.startsWith(p)))) {
+  // 2. Protect user routes for unauthenticated users
+  const isAccessingProtected = userRoutes.some(p => pathname.startsWith(p)) || adminRoutes.some(p => pathname.startsWith(p));
+  if (!isLoggedIn && isAccessingProtected) {
     return NextResponse.redirect(new URL('/login', request.url));
   }
 
   // 3. Protect admin routes from non-admin users
   if (isLoggedIn && userRole !== 'ADMIN' && adminRoutes.some(p => pathname.startsWith(p))) {
-    // User is logged in but not an admin, show a forbidden error page.
-    return NextResponse.rewrite(new URL('/error/403', request.url));
+    // Rewrite to the dedicated 403 error page
+    const url = new URL('/error/403', request.url);
+    return NextResponse.rewrite(url);
   }
 
   // Allow the request to continue

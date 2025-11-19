@@ -1,243 +1,275 @@
-// app/actions/admin-actions.ts
-
+// src/app/actions/admin-actions.ts
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/auth";
+import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { Role } from "@prisma/client";
 
-// --- MIDDLEWARE: CHECK ADMIN ACCESS ---
-async function checkAdmin() {
-    const session = await getSession();
-    if (!session || session.role !== "ADMIN") {
-        throw new Error("Unauthorized: Admin access required");
+// --- USER ACTIONS ---
+
+export async function createUserByAdmin(formData: FormData) {
+    const fullName = formData.get("fullName") as string;
+    const email = formData.get("email") as string;
+    const password = formData.get("password") as string;
+    const role = formData.get("role") as Role;
+
+    if (!email || !password || !fullName || !role) {
+        throw new Error("All fields are required");
     }
-}
 
-// ==========================================
-// DASHBOARD STATS
-// ==========================================
-export async function getAdminStats() {
-    await checkAdmin();
-    const [userCount, resourceCount, foodRefCount, logsCount] = await Promise.all([
-        prisma.user.count(),
-        prisma.resource.count(),
-        prisma.foodReference.count(),
-        prisma.consumptionLog.count(),
-    ]);
-    return { userCount, resourceCount, foodRefCount, logsCount };
-}
+    const existingUser = await prisma.user.findUnique({ where: { email } });
+    if (existingUser) {
+        throw new Error("User with this email already exists");
+    }
 
-// ==========================================
-// USER MANAGEMENT
-// ==========================================
-export async function getAllUsers() {
-    await checkAdmin();
-    return await prisma.user.findMany({ orderBy: { createdAt: "desc" } });
-}
+    const hashedPassword = await bcrypt.hash(password, 10);
 
-export async function getUserById(id: string) {
-    await checkAdmin();
-    return await prisma.user.findUnique({ where: { id } });
-}
-
-export async function updateUserAdmin(formData: FormData) {
-    await checkAdmin();
-    const id = formData.get("id") as string;
-
-    await prisma.user.update({
-        where: { id },
-        data: {
-            fullName: formData.get("fullName") as string,
-            email: formData.get("email") as string,
-            role: formData.get("role") as "USER" | "ADMIN",
-            householdSize: parseInt(formData.get("householdSize") as string),
-            budgetRange: formData.get("budgetRange") as string,
-            dietaryPref: formData.get("dietaryPref") as string,
-            location: formData.get("location") as string,
-        }
+    await prisma.user.create({
+        data: { fullName, email, password: hashedPassword, role },
     });
 
     revalidatePath("/admin/users");
     redirect("/admin/users");
 }
 
-export async function deleteUser(formData: FormData) {
-    await checkAdmin();
-    const userId = formData.get("userId") as string;
+export async function updateUserByAdmin(formData: FormData) {
+    const id = formData.get("id") as string;
+    const fullName = formData.get("fullName") as string;
+    const email = formData.get("email") as string;
+    const password = formData.get("password") as string;
+    const role = formData.get("role") as Role;
 
+    if (!id || !email || !fullName || !role) {
+        throw new Error("Required fields are missing");
+    }
+
+    const updateData: any = { fullName, email, role };
+
+    if (password) {
+        updateData.password = await bcrypt.hash(password, 10);
+    }
+
+    await prisma.user.update({ where: { id }, data: updateData });
+
+    revalidatePath("/admin/users");
+    revalidatePath(`/admin/users/edit/${id}`);
+    redirect("/admin/users");
+}
+
+export async function deleteUser(userId: string) {
+    if (!userId) throw new Error("User ID is required");
+    
     await prisma.inventoryItem.deleteMany({ where: { userId } });
     await prisma.consumptionLog.deleteMany({ where: { userId } });
     await prisma.imageUpload.deleteMany({ where: { userId } });
+
     await prisma.user.delete({ where: { id: userId } });
 
     revalidatePath("/admin/users");
 }
 
-// ==========================================
-// RESOURCE MANAGEMENT
-// ==========================================
-export async function addResource(formData: FormData) {
-    await checkAdmin();
+// --- SCAN (IMAGE UPLOAD) ACTIONS ---
 
-    await prisma.resource.create({
-        data: {
-            title: formData.get("title") as string,
-            category: formData.get("category") as string,
-            type: formData.get("type") as string,
-            description: formData.get("description") as string,
-            url: formData.get("url") as string,
-        }
+export async function createScanByAdmin(formData: FormData) {
+    const userId = formData.get("userId") as string;
+    const imageUrl = formData.get("imageUrl") as string;
+    const status = formData.get("status") as string;
+
+    if (!userId || !imageUrl || !status) {
+        throw new Error("All fields are required");
+    }
+
+    await prisma.imageUpload.create({
+        data: { userId, imageUrl, status },
     });
 
-    revalidatePath("/admin/resources");
-    revalidatePath("/resources");
+    revalidatePath("/admin/scans");
+    redirect("/admin/scans");
 }
 
-export async function getResourceById(id: string) {
-    await checkAdmin();
-    return await prisma.resource.findUnique({ where: { id } });
-}
-
-export async function updateResource(formData: FormData) {
-    await checkAdmin();
+export async function updateScanByAdmin(formData: FormData) {
     const id = formData.get("id") as string;
+    const userId = formData.get("userId") as string;
+    const imageUrl = formData.get("imageUrl") as string;
+    const status = formData.get("status") as string;
 
-    await prisma.resource.update({
+    if (!id || !userId || !imageUrl || !status) {
+        throw new Error("All fields are required");
+    }
+
+    await prisma.imageUpload.update({
         where: { id },
-        data: {
-            title: formData.get("title") as string,
-            category: formData.get("category") as string,
-            type: formData.get("type") as string,
-            description: formData.get("description") as string,
-            url: formData.get("url") as string,
-        }
+        data: { userId, imageUrl, status },
     });
 
-    revalidatePath("/admin/resources");
-    revalidatePath("/resources");
-    redirect("/admin/resources");
+    revalidatePath("/admin/scans");
+    revalidatePath(`/admin/scans/edit/${id}`);
+    redirect("/admin/scans");
 }
 
-export async function deleteResource(formData: FormData) {
-    await checkAdmin();
+export async function deleteScan(scanId: string) {
+    if (!scanId) throw new Error("Scan ID is required");
+
+    await prisma.imageUpload.delete({
+        where: { id: scanId },
+    });
+
+    revalidatePath("/admin/scans");
+}
+
+// --- LOG (CONSUMPTION LOG) ACTIONS ---
+
+export async function createLogByAdmin(formData: FormData) {
+    const userId = formData.get("userId") as string;
+    const itemName = formData.get("itemName") as string;
+    const category = formData.get("category") as string;
+    const quantity = Number(formData.get("quantity"));
+
+    if (!userId || !itemName || !category || !quantity) {
+        throw new Error("All fields are required");
+    }
+
+    await prisma.consumptionLog.create({
+        data: { userId, itemName, category, quantity },
+    });
+
+    revalidatePath("/admin/logs");
+    redirect("/admin/logs");
+}
+
+export async function updateLogByAdmin(formData: FormData) {
     const id = formData.get("id") as string;
-    await prisma.resource.delete({ where: { id } });
-    revalidatePath("/admin/resources");
-    revalidatePath("/resources");
+    const userId = formData.get("userId") as string;
+    const itemName = formData.get("itemName") as string;
+    const category = formData.get("category") as string;
+    const quantity = Number(formData.get("quantity"));
+
+    if (!id || !userId || !itemName || !category || !quantity) {
+        throw new Error("All fields are required");
+    }
+
+    await prisma.consumptionLog.update({
+        where: { id },
+        data: { userId, itemName, category, quantity },
+    });
+
+    revalidatePath("/admin/logs");
+    revalidatePath(`/admin/logs/edit/${id}`);
+    redirect("/admin/logs");
 }
 
-// ==========================================
-// FOOD DATABASE MANAGEMENT
-// ==========================================
-export async function getAllFoods() {
-    await checkAdmin();
-    return await prisma.foodReference.findMany({ orderBy: { name: "asc" } });
+export async function deleteLog(logId: string) {
+    if (!logId) throw new Error("Log ID is required");
+
+    await prisma.consumptionLog.delete({
+        where: { id: logId },
+    });
+
+    revalidatePath("/admin/logs");
 }
 
-export async function getFoodById(id: string) {
-    await checkAdmin();
-    return await prisma.foodReference.findUnique({ where: { id } });
-}
+// --- FOOD REFERENCE ACTIONS ---
 
-export async function addFoodReference(formData: FormData) {
-    await checkAdmin();
+export async function createFoodReference(formData: FormData) {
+    const name = formData.get("name") as string;
+    const category = formData.get("category") as string;
+    const typicalExpiry = Number(formData.get("typicalExpiry"));
+    const costPerUnit = parseFloat(formData.get("costPerUnit") as string);
+
+    if (!name || !category || isNaN(typicalExpiry) || isNaN(costPerUnit)) {
+        throw new Error("All fields are required and must be valid numbers");
+    }
+
     await prisma.foodReference.create({
-        data: {
-            name: formData.get("name") as string,
-            category: formData.get("category") as string,
-            typicalExpiry: parseInt(formData.get("typicalExpiry") as string),
-            costPerUnit: parseFloat(formData.get("costPerUnit") as string),
-        }
-    });
-    revalidatePath("/admin/foods");
-}
-
-export async function updateFoodReference(formData: FormData) {
-    await checkAdmin();
-    const id = formData.get("id") as string;
-
-    await prisma.foodReference.update({
-        where: { id },
-        data: {
-            name: formData.get("name") as string,
-            category: formData.get("category") as string,
-            typicalExpiry: parseInt(formData.get("typicalExpiry") as string),
-            costPerUnit: parseFloat(formData.get("costPerUnit") as string),
-        }
+        data: { name, category, typicalExpiry, costPerUnit },
     });
 
     revalidatePath("/admin/foods");
     redirect("/admin/foods");
 }
 
-export async function deleteFoodReference(formData: FormData) {
-    await checkAdmin();
+export async function updateFoodReference(formData: FormData) {
     const id = formData.get("id") as string;
-    await prisma.foodReference.delete({ where: { id } });
+    const name = formData.get("name") as string;
+    const category = formData.get("category") as string;
+    const typicalExpiry = Number(formData.get("typicalExpiry"));
+    const costPerUnit = parseFloat(formData.get("costPerUnit") as string);
+
+    if (!id || !name || !category || isNaN(typicalExpiry) || isNaN(costPerUnit)) {
+        throw new Error("All fields are required and must be valid numbers");
+    }
+
+    await prisma.foodReference.update({
+        where: { id },
+        data: { name, category, typicalExpiry, costPerUnit },
+    });
+
+    revalidatePath("/admin/foods");
+    revalidatePath(`/admin/foods/edit/${id}`);
+    redirect("/admin/foods");
+}
+
+export async function deleteFoodReference(foodId: string) {
+    if (!foodId) throw new Error("Food ID is required");
+
+    await prisma.foodReference.delete({
+        where: { id: foodId },
+    });
+
     revalidatePath("/admin/foods");
 }
 
-// ==========================================
-// AI SCAN PROCESSING
-// ==========================================
-export async function getPendingScans() {
-    await checkAdmin();
-    return await prisma.imageUpload.findMany({
-        where: { status: "pending" },
-        include: { user: true },
-        orderBy: { uploadedAt: "desc" }
-    });
-}
+// --- RESOURCE ACTIONS ---
 
-export async function getScanById(id: string) {
-    await checkAdmin();
-    return await prisma.imageUpload.findUnique({
-        where: { id },
-        include: { user: true }
-    });
-}
-
-export async function deleteScan(formData: FormData) {
-    await checkAdmin();
-    const id = formData.get("id") as string;
-    await prisma.imageUpload.delete({ where: { id } });
-    revalidatePath("/admin/scans");
-}
-
-export async function processScan(formData: FormData) {
-    await checkAdmin();
-
-    const scanId = formData.get("scanId") as string;
-    const userId = formData.get("userId") as string;
-    const name = formData.get("name") as string;
-    const quantity = parseInt(formData.get("quantity") as string);
+export async function createResource(formData: FormData) {
+    const title = formData.get("title") as string;
+    const description = formData.get("description") as string;
+    const url = formData.get("url") as string;
     const category = formData.get("category") as string;
-    const daysToExpiry = parseInt(formData.get("expiry") as string);
+    const type = formData.get("type") as string;
 
-    // Calculate Expiry
-    const expiryDate = new Date();
-    expiryDate.setDate(expiryDate.getDate() + daysToExpiry);
+    if (!title || !description || !category || !type) {
+        throw new Error("All fields are required");
+    }
 
-    // Add Item to User's Inventory
-    await prisma.inventoryItem.create({
-        data: {
-            userId,
-            name,
-            quantity,
-            unit: "pcs",
-            category,
-            expiryDate,
-        }
+    await prisma.resource.create({
+        data: { title, description, url, category, type },
     });
 
-    // Mark Scan as Processed
-    await prisma.imageUpload.update({
-        where: { id: scanId },
-        data: { status: "processed" }
+    revalidatePath("/admin/resources");
+    redirect("/admin/resources");
+}
+
+export async function updateResource(formData: FormData) {
+    const id = formData.get("id") as string;
+    const title = formData.get("title") as string;
+    const description = formData.get("description") as string;
+    const url = formData.get("url") as string;
+    const category = formData.get("category") as string;
+    const type = formData.get("type") as string;
+
+    if (!id || !title || !description || !category || !type) {
+        throw new Error("All fields are required");
+    }
+
+    await prisma.resource.update({
+        where: { id },
+        data: { title, description, url, category, type },
     });
 
-    revalidatePath("/admin/scans");
-    redirect("/admin/scans");
+    revalidatePath("/admin/resources");
+    revalidatePath(`/admin/resources/edit/${id}`);
+    redirect("/admin/resources");
+}
+
+export async function deleteResource(resourceId: string) {
+    if (!resourceId) throw new Error("Resource ID is required");
+
+    await prisma.resource.delete({
+        where: { id: resourceId },
+    });
+
+    revalidatePath("/admin/resources");
 }

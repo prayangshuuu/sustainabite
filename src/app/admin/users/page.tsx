@@ -1,85 +1,78 @@
-import Link from "next/link";
-import { Button } from "@/components/retroui/Button";
-import { getAllUsers, deleteUser } from "@/app/actions/admin-actions";
-import { AdminNavbar } from "@/components/layout/AdminNavbar";
-import { PageHeader } from "@/components/layout/PageHeader";
-import { Footer } from "@/components/layout/Footer";
-import { Trash2, Shield, Edit, ArrowLeft } from "lucide-react";
+// src/app/admin/users/page.tsx
+import { PageHeader } from '@/components/layout/PageHeader';
+import { Button } from '@/components/retroui/Button';
+import { Card } from '@/components/retroui/Card';
+import { Badge } from '@/components/retroui/Badge';
+import { prisma } from '@/lib/prisma';
+import Link from 'next/link';
+import { PlusCircle, Edit, Trash2 } from 'lucide-react';
+import { deleteUser } from '@/app/actions/admin-actions';
+
+async function getUsers() {
+    return await prisma.user.findMany({
+        orderBy: { createdAt: 'desc' },
+    });
+}
 
 export default async function AdminUsersPage() {
-    const users = await getAllUsers();
+    const users = await getUsers();
 
     return (
-        <div className="min-h-screen bg-background font-sans flex flex-col">
-            <AdminNavbar />
+        <div>
+            <div className="flex justify-between items-center mb-6">
+                <PageHeader
+                    title="User Management"
+                    subtitle={`A total of ${users.length} users found.`}
+                />
+                <Link href="/admin/users/create">
+                    <Button className="border-2 border-border rounded-none font-bold bg-primary text-primary-foreground shadow-md hover:shadow-lg transition-all">
+                        <PlusCircle className="w-5 h-5 mr-2" />
+                        Create User
+                    </Button>
+                </Link>
+            </div>
 
-            <main className="container mx-auto p-4 md:p-8 flex-1">
-                <PageHeader title="User Registry" subtitle={`Total registered accounts: ${users.length}`}>
-                    <Link href="/admin">
-                        <Button variant="outline" className="border-2 border-border font-bold rounded-none bg-card">
-                            <ArrowLeft className="mr-2 w-4 h-4"/> Back
-                        </Button>
-                    </Link>
-                </PageHeader>
-
-                <div className="border-2 border-border bg-card shadow-md overflow-hidden rounded-none">
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left">
-                            <thead className="bg-foreground text-background border-b-2 border-border text-sm">
+            <Card className="border-2 border-border shadow-md rounded-none bg-card p-0">
+                <div className="overflow-x-auto">
+                    <table className="w-full text-left">
+                        <thead className="bg-muted/30 border-b-2 border-border">
                             <tr>
-                                <th className="p-4 font-bold uppercase tracking-wider">Identity</th>
-                                <th className="p-4 font-bold uppercase tracking-wider">Role</th>
-                                <th className="p-4 font-bold uppercase tracking-wider">Stats</th>
-                                <th className="p-4 font-bold uppercase tracking-wider text-right">Actions</th>
+                                <th className="p-4 font-bold uppercase text-sm text-muted-foreground">Full Name</th>
+                                <th className="p-4 font-bold uppercase text-sm text-muted-foreground">Email</th>
+                                <th className="p-4 font-bold uppercase text-sm text-muted-foreground">Role</th>
+                                <th className="p-4 font-bold uppercase text-sm text-muted-foreground">Joined On</th>
+                                <th className="p-4 font-bold uppercase text-sm text-muted-foreground text-right">Actions</th>
                             </tr>
-                            </thead>
-                            <tbody className="divide-y-2 divide-border">
+                        </thead>
+                        <tbody>
                             {users.map((user) => (
-                                <tr key={user.id} className="hover:bg-accent/20 transition-colors">
+                                <tr key={user.id} className="border-b-2 border-border/30 hover:bg-muted/10">
+                                    <td className="p-4 font-medium text-foreground">{user.fullName}</td>
+                                    <td className="p-4 text-muted-foreground">{user.email}</td>
                                     <td className="p-4">
-                                        <p className="font-bold text-lg text-foreground">{user.fullName}</p>
-                                        <p className="text-muted-foreground text-sm font-medium">{user.email}</p>
-                                        <p className="text-xs text-muted-foreground/60 mt-1">{user.location || "Location not set"}</p>
+                                        <Badge className={`rounded-none font-bold text-xs uppercase ${user.role === 'ADMIN' ? 'bg-destructive text-destructive-foreground' : 'bg-primary/20 text-primary'}`}>
+                                            {user.role}
+                                        </Badge>
                                     </td>
-                                    <td className="p-4">
-                                        {user.role === 'ADMIN' ? (
-                                            <span className="bg-foreground text-background px-3 py-1 text-xs font-bold rounded-none inline-flex items-center gap-1">
-                                            <Shield className="w-3 h-3"/> ADMIN
-                                        </span>
-                                        ) : (
-                                            <span className="bg-background text-foreground px-3 py-1 text-xs font-bold rounded-none border-2 border-border">USER</span>
-                                        )}
-                                    </td>
-                                    <td className="p-4 font-medium text-foreground">
-                                        {user.householdSize} Members<br/>
-                                        <span className="text-xs text-muted-foreground">{user.budgetRange} Budget</span>
-                                    </td>
-                                    <td className="p-4 text-right">
-                                        <div className="flex justify-end gap-2">
-                                            <Link href={`/admin/users/${user.id}`}>
-                                                <Button size="sm" className="bg-primary text-primary-foreground border-2 border-border rounded-none font-bold shadow-sm hover:bg-primary-hover">
-                                                    <Edit className="w-4 h-4"/>
-                                                </Button>
-                                            </Link>
-
-                                            {user.role !== 'ADMIN' && (
-                                                <form action={deleteUser}>
-                                                    <input type="hidden" name="userId" value={user.id} />
-                                                    <Button variant="destructive" size="sm" className="border-2 border-border rounded-none font-bold shadow-sm">
-                                                        <Trash2 className="w-4 h-4"/>
-                                                    </Button>
-                                                </form>
-                                            )}
-                                        </div>
+                                    <td className="p-4 text-muted-foreground">{new Date(user.createdAt).toLocaleDateString()}</td>
+                                    <td className="p-4 flex justify-end gap-2">
+                                        <Link href={`/admin/users/edit/${user.id}`}>
+                                            <Button variant="outline" size="sm" className="border-2 border-border rounded-none">
+                                                <Edit className="w-4 h-4" />
+                                            </Button>
+                                        </Link>
+                                        <form action={deleteUser.bind(null, user.id)}>
+                                            <Button variant="destructive" size="sm" type="submit" className="border-2 border-border rounded-none">
+                                                <Trash2 className="w-4 h-4" />
+                                            </Button>
+                                        </form>
                                     </td>
                                 </tr>
                             ))}
-                            </tbody>
-                        </table>
-                    </div>
+                        </tbody>
+                    </table>
                 </div>
-            </main>
-            <Footer />
+            </Card>
         </div>
     );
 }
