@@ -1,4 +1,5 @@
 // app/actions/admin-actions.ts
+
 "use server";
 
 import { prisma } from "@/lib/prisma";
@@ -6,7 +7,7 @@ import { getSession } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-// --- MIDDLEWARE CHECK ---
+// --- MIDDLEWARE: CHECK ADMIN ACCESS ---
 async function checkAdmin() {
     const session = await getSession();
     if (!session || session.role !== "ADMIN") {
@@ -14,7 +15,9 @@ async function checkAdmin() {
     }
 }
 
-// --- STATS ---
+// ==========================================
+// DASHBOARD STATS
+// ==========================================
 export async function getAdminStats() {
     await checkAdmin();
     const [userCount, resourceCount, foodRefCount, logsCount] = await Promise.all([
@@ -26,7 +29,9 @@ export async function getAdminStats() {
     return { userCount, resourceCount, foodRefCount, logsCount };
 }
 
-// --- USER MANAGEMENT ---
+// ==========================================
+// USER MANAGEMENT
+// ==========================================
 export async function getAllUsers() {
     await checkAdmin();
     return await prisma.user.findMany({ orderBy: { createdAt: "desc" } });
@@ -62,7 +67,6 @@ export async function deleteUser(formData: FormData) {
     await checkAdmin();
     const userId = formData.get("userId") as string;
 
-    // Delete related data manually to prevent foreign key errors
     await prisma.inventoryItem.deleteMany({ where: { userId } });
     await prisma.consumptionLog.deleteMany({ where: { userId } });
     await prisma.imageUpload.deleteMany({ where: { userId } });
@@ -71,7 +75,9 @@ export async function deleteUser(formData: FormData) {
     revalidatePath("/admin/users");
 }
 
-// --- RESOURCE MANAGEMENT ---
+// ==========================================
+// RESOURCE MANAGEMENT
+// ==========================================
 export async function addResource(formData: FormData) {
     await checkAdmin();
 
@@ -120,4 +126,118 @@ export async function deleteResource(formData: FormData) {
     await prisma.resource.delete({ where: { id } });
     revalidatePath("/admin/resources");
     revalidatePath("/resources");
+}
+
+// ==========================================
+// FOOD DATABASE MANAGEMENT
+// ==========================================
+export async function getAllFoods() {
+    await checkAdmin();
+    return await prisma.foodReference.findMany({ orderBy: { name: "asc" } });
+}
+
+export async function getFoodById(id: string) {
+    await checkAdmin();
+    return await prisma.foodReference.findUnique({ where: { id } });
+}
+
+export async function addFoodReference(formData: FormData) {
+    await checkAdmin();
+    await prisma.foodReference.create({
+        data: {
+            name: formData.get("name") as string,
+            category: formData.get("category") as string,
+            typicalExpiry: parseInt(formData.get("typicalExpiry") as string),
+            costPerUnit: parseFloat(formData.get("costPerUnit") as string),
+        }
+    });
+    revalidatePath("/admin/foods");
+}
+
+export async function updateFoodReference(formData: FormData) {
+    await checkAdmin();
+    const id = formData.get("id") as string;
+
+    await prisma.foodReference.update({
+        where: { id },
+        data: {
+            name: formData.get("name") as string,
+            category: formData.get("category") as string,
+            typicalExpiry: parseInt(formData.get("typicalExpiry") as string),
+            costPerUnit: parseFloat(formData.get("costPerUnit") as string),
+        }
+    });
+
+    revalidatePath("/admin/foods");
+    redirect("/admin/foods");
+}
+
+export async function deleteFoodReference(formData: FormData) {
+    await checkAdmin();
+    const id = formData.get("id") as string;
+    await prisma.foodReference.delete({ where: { id } });
+    revalidatePath("/admin/foods");
+}
+
+// ==========================================
+// AI SCAN PROCESSING
+// ==========================================
+export async function getPendingScans() {
+    await checkAdmin();
+    return await prisma.imageUpload.findMany({
+        where: { status: "pending" },
+        include: { user: true },
+        orderBy: { uploadedAt: "desc" }
+    });
+}
+
+export async function getScanById(id: string) {
+    await checkAdmin();
+    return await prisma.imageUpload.findUnique({
+        where: { id },
+        include: { user: true }
+    });
+}
+
+export async function deleteScan(formData: FormData) {
+    await checkAdmin();
+    const id = formData.get("id") as string;
+    await prisma.imageUpload.delete({ where: { id } });
+    revalidatePath("/admin/scans");
+}
+
+export async function processScan(formData: FormData) {
+    await checkAdmin();
+
+    const scanId = formData.get("scanId") as string;
+    const userId = formData.get("userId") as string;
+    const name = formData.get("name") as string;
+    const quantity = parseInt(formData.get("quantity") as string);
+    const category = formData.get("category") as string;
+    const daysToExpiry = parseInt(formData.get("expiry") as string);
+
+    // Calculate Expiry
+    const expiryDate = new Date();
+    expiryDate.setDate(expiryDate.getDate() + daysToExpiry);
+
+    // Add Item to User's Inventory
+    await prisma.inventoryItem.create({
+        data: {
+            userId,
+            name,
+            quantity,
+            unit: "pcs",
+            category,
+            expiryDate,
+        }
+    });
+
+    // Mark Scan as Processed
+    await prisma.imageUpload.update({
+        where: { id: scanId },
+        data: { status: "processed" }
+    });
+
+    revalidatePath("/admin/scans");
+    redirect("/admin/scans");
 }
