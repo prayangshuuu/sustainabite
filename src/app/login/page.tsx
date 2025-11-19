@@ -5,24 +5,36 @@ import { loginUser } from "@/app/actions/auth-actions";
 import { GuestNavbar } from "@/components/layout/GuestNavbar";
 import { Footer } from "@/components/layout/Footer";
 import { FormInput } from "@/components/ui/FormInput";
-import { AuthCardHeader } from "@/components/ui/AuthCardHeader";
+import { LogIn } from "lucide-react";
+
+const AuthGraphic = () => (
+    <div className="hidden lg:flex flex-col items-center justify-center bg-primary border-r-2 border-border p-8 text-center">
+        <div className="w-24 h-24 bg-background border-2 border-border flex items-center justify-center mb-6 shadow-lg">
+            <LogIn className="w-12 h-12 text-foreground" />
+        </div>
+        <h2 className="font-head text-4xl font-black text-primary-foreground uppercase">Welcome Back</h2>
+        <p className="text-lg text-primary-foreground/80 mt-2 font-medium">Access your inventory, track your impact, and continue your mission to save food.</p>
+    </div>
+);
 
 export default function LoginPage() {
     return (
         <div className="min-h-screen bg-background font-sans flex flex-col text-foreground">
             <GuestNavbar />
 
-            <main className="flex-1 flex items-center justify-center p-4 py-12">
-                <Card className="w-full max-w-md border-2 border-border shadow-xl rounded-none bg-card p-0 overflow-hidden">
+            <main className="flex-1 flex items-center justify-center p-4">
+                <div className="w-full max-w-4xl grid lg:grid-cols-2 border-2 border-border shadow-xl bg-card rounded-none overflow-hidden">
+                    
+                    {/* Graphic Side */}
+                    <AuthGraphic />
 
-                    {/* Header - Primary Color */}
-                    <AuthCardHeader
-                        title="Welcome Back"
-                        subtitle="Access your inventory & track impact."
-                        className="bg-primary text-primary-foreground"
-                    />
+                    {/* Form Side */}
+                    <div className="p-8 md:p-12">
+                        <div className="mb-8 text-center lg:text-left">
+                            <h1 className="font-head font-bold text-3xl text-foreground">Sign In</h1>
+                            <p className="text-muted-foreground">Enter your credentials to continue.</p>
+                        </div>
 
-                    <div className="p-8">
                         <form action={loginUser} className="space-y-6">
                             <FormInput
                                 label="Email Address"
@@ -40,7 +52,7 @@ export default function LoginPage() {
                                 required
                             />
 
-                            <Button className="w-full h-14 bg-foreground text-background border-2 border-border shadow-[4px_4px_0px_0px_var(--border)] hover:shadow-none hover:translate-x-[2px] hover:translate-y-[2px] transition-all font-black text-lg rounded-none uppercase tracking-wider">
+                            <Button size="lg" className="w-full h-14 shadow-md hover:shadow-lg transition-all font-black text-lg rounded-none uppercase tracking-wider">
                                 Sign In
                             </Button>
                         </form>
@@ -52,7 +64,7 @@ export default function LoginPage() {
                             </Link>
                         </div>
                     </div>
-                </Card>
+                </div>
             </main>
 
             <Footer />

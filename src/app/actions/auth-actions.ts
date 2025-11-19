@@ -3,8 +3,28 @@
 
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
-import { createSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
+import { SignJWT } from "jose";
+
+const SECRET_KEY = new TextEncoder().encode("SUSTAINABITE_SUPER_SECRET_KEY_2025");
+
+async function createSession(payload: any) {
+    const token = await new SignJWT(payload)
+        .setProtectedHeader({ alg: "HS256" })
+        .setIssuedAt()
+        .setExpirationTime("1d")
+        .sign(SECRET_KEY);
+
+    // THE FIX: `cookies()` is a Promise here and must be awaited.
+    const cookieStore = await cookies();
+    cookieStore.set("session", token, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        path: "/",
+    });
+}
 
 export async function registerUser(formData: FormData) {
     const fullName = formData.get("fullName") as string;
@@ -15,16 +35,13 @@ export async function registerUser(formData: FormData) {
         return { error: "All fields are required" };
     }
 
-    // Check if user exists
     const existingUser = await prisma.user.findUnique({ where: { email } });
     if (existingUser) {
         return { error: "User already exists" };
     }
 
-    // Hash Password
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    // Create User
     const user = await prisma.user.create({
         data: {
             fullName,
@@ -34,7 +51,6 @@ export async function registerUser(formData: FormData) {
         },
     });
 
-    // Log them in immediately
     await createSession({ userId: user.id, role: user.role });
     redirect("/dashboard");
 }
@@ -46,16 +62,21 @@ export async function loginUser(formData: FormData) {
     const user = await prisma.user.findUnique({ where: { email } });
 
     if (!user || !(await bcrypt.compare(password, user.password))) {
-        return { error: "Invalid credentials" };
+        throw new Error("Invalid credentials");
     }
 
-    // Create Session
     await createSession({ userId: user.id, role: user.role });
 
-    // Redirect based on Role
     if (user.role === "ADMIN") {
         redirect("/admin");
     } else {
         redirect("/dashboard");
     }
+}
+
+export async function logout() {
+    // THE FIX: `cookies()` is a Promise here and must be awaited.
+    const cookieStore = await cookies();
+    cookieStore.delete("session");
+    redirect("/login");
 }

@@ -1,42 +1,41 @@
 // src/components/layout/AdminNavbar.tsx
-import Link from "next/link";
-import { Button } from "@/components/retroui/Button";
-import { logout } from "@/lib/auth";
-import { Shield, Users, Database, Camera, BookOpen, LogOut } from "lucide-react";
+"use client"; 
 
-export function AdminNavbar() {
+import Link from 'next/link';
+import { Button } from '@/components/retroui/Button';
+import { User, Shield, LogOut } from 'lucide-react';
+import { logout } from '@/app/actions/auth-actions';
+
+interface AdminNavbarProps {
+    adminName: string;
+}
+
+export function AdminNavbar({ adminName }: AdminNavbarProps) {
     return (
-        <nav className="border-b-2 border-border bg-foreground text-background p-4 sticky top-0 z-50">
-            <div className="container mx-auto flex justify-between items-center">
-
-                <div className="flex items-center gap-8">
-                    <Link href="/admin" className="flex items-center gap-2">
-                        <Shield className="w-6 h-6 text-primary" />
-                        <span className="font-head font-bold text-xl tracking-tight text-background">ADMIN</span>
-                    </Link>
-
-                    <div className="hidden lg:flex items-center gap-6 text-sm font-bold text-gray-300">
-                        <Link href="/admin/users" className="hover:text-primary transition-colors flex items-center gap-2">
-                            <Users className="w-4 h-4"/> Users
-                        </Link>
-                        <Link href="/admin/resources" className="hover:text-primary transition-colors flex items-center gap-2">
-                            <BookOpen className="w-4 h-4"/> Content
-                        </Link>
-                        <Link href="/admin/foods" className="hover:text-primary transition-colors flex items-center gap-2">
-                            <Database className="w-4 h-4"/> DB
-                        </Link>
-                        <Link href="/admin/scans" className="hover:text-primary transition-colors flex items-center gap-2">
-                            <Camera className="w-4 h-4"/> Scans
-                        </Link>
+        <header className="border-b-2 border-border bg-card sticky top-0 z-50">
+            <div className="container mx-auto px-4 h-16 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                    <div className="w-8 h-8 bg-destructive border-2 border-border shadow-sm flex items-center justify-center">
+                        <Shield className="w-5 h-5 text-destructive-foreground" />
                     </div>
+                    <Link href="/admin">
+                        <span className="text-xl font-head font-bold tracking-tight text-foreground">SUSTAINABITE ADMIN</span>
+                    </Link>
                 </div>
 
-                <form action={async () => { "use server"; await logout(); }}>
-                    <Button variant="destructive" size="sm" className="border-2 border-white font-bold rounded-none shadow-none">
-                        <LogOut className="w-4 h-4 mr-2" /> Logout
-                    </Button>
-                </form>
+                <div className="flex items-center gap-6">
+                    <Link href="/profile" className="flex items-center gap-2 font-bold text-sm hover:text-primary transition-colors">
+                        <User className="w-4 h-4 text-muted-foreground" />
+                        <span>{adminName}</span>
+                    </Link>
+                    <form action={logout}>
+                        <Button variant="destructive" className="border-2 border-border shadow-sm rounded-none font-bold">
+                            <LogOut className="w-4 h-4 mr-2" />
+                            Logout
+                        </Button>
+                    </form>
+                </div>
             </div>
-        </nav>
+        </header>
     );
 }

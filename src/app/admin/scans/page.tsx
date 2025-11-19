@@ -15,12 +15,28 @@ async function getScans() {
     });
 }
 
+const ActionButton = ({ href, children }: { href: string, children: React.ReactNode }) => (
+    <Link href={href}>
+        <Button variant="outline" size="sm" className="border-2 border-border rounded-none shadow-sm hover:shadow-md">
+            {children}
+        </Button>
+    </Link>
+);
+
+const DeleteButton = ({ id }: { id: string }) => (
+    <form action={deleteScan.bind(null, id)}>
+        <Button variant="destructive" size="sm" type="submit" className="border-2 border-border rounded-none shadow-sm hover:shadow-md">
+            <Trash2 className="w-4 h-4" />
+        </Button>
+    </form>
+);
+
 export default async function AdminScansPage() {
     const scans = await getScans();
 
     return (
         <div>
-            <div className="flex justify-between items-center mb-6">
+            <div className="flex justify-between items-center mb-8">
                 <PageHeader
                     title="Scan Management"
                     subtitle={`A total of ${scans.length} scans found.`}
@@ -33,10 +49,10 @@ export default async function AdminScansPage() {
                 </Link>
             </div>
 
-            <Card className="border-2 border-border shadow-md rounded-none bg-card p-0">
+            <Card className="border-2 border-border shadow-xl rounded-none bg-card p-0">
                 <div className="overflow-x-auto">
                     <table className="w-full text-left">
-                        <thead className="bg-muted/30 border-b-2 border-border">
+                        <thead className="bg-muted/10 border-b-2 border-border">
                             <tr>
                                 <th className="p-4 font-bold uppercase text-sm text-muted-foreground">User</th>
                                 <th className="p-4 font-bold uppercase text-sm text-muted-foreground">Image URL</th>
@@ -47,11 +63,11 @@ export default async function AdminScansPage() {
                         </thead>
                         <tbody>
                             {scans.map((scan) => (
-                                <tr key={scan.id} className="border-b-2 border-border/30 hover:bg-muted/10">
+                                <tr key={scan.id} className="border-b-2 border-border/20 last:border-b-0 hover:bg-muted/10">
                                     <td className="p-4 font-medium text-foreground">{scan.user.fullName}</td>
                                     <td className="p-4 text-muted-foreground truncate max-w-xs">
                                         <a href={scan.imageUrl} target="_blank" rel="noopener noreferrer" className="underline hover:text-primary">
-                                            {scan.imageUrl}
+                                            View Image
                                         </a>
                                     </td>
                                     <td className="p-4">
@@ -61,16 +77,10 @@ export default async function AdminScansPage() {
                                     </td>
                                     <td className="p-4 text-muted-foreground">{new Date(scan.uploadedAt).toLocaleDateString()}</td>
                                     <td className="p-4 flex justify-end gap-2">
-                                        <Link href={`/admin/scans/edit/${scan.id}`}>
-                                            <Button variant="outline" size="sm" className="border-2 border-border rounded-none">
-                                                <Edit className="w-4 h-4" />
-                                            </Button>
-                                        </Link>
-                                        <form action={deleteScan.bind(null, scan.id)}>
-                                            <Button variant="destructive" size="sm" type="submit" className="border-2 border-border rounded-none">
-                                                <Trash2 className="w-4 h-4" />
-                                            </Button>
-                                        </form>
+                                        <ActionButton href={`/admin/scans/edit/${scan.id}`}>
+                                            <Edit className="w-4 h-4" />
+                                        </ActionButton>
+                                        <DeleteButton id={scan.id} />
                                     </td>
                                 </tr>
                             ))}

@@ -2,11 +2,26 @@ import Link from "next/link";
 import { Button } from "@/components/retroui/Button";
 import { Card } from "@/components/retroui/Card";
 import { Badge } from "@/components/retroui/Badge";
-import { ArrowRight, Leaf, Wallet, ListChecks } from "lucide-react";
+import { ArrowRight, Leaf, Wallet, ListChecks, BarChart, Zap, Shield } from "lucide-react";
 import { getSession } from "@/lib/auth";
 import { getUserData } from "@/app/actions/dashboard-actions";
 import { UserNavbar } from "@/components/layout/UserNavbar";
 import { GuestNavbar } from "@/components/layout/GuestNavbar";
+import { Footer } from "@/components/layout/Footer";
+
+const FeatureCard = ({ icon, title, children }: { icon: React.ReactNode, title: string, children: React.ReactNode }) => (
+    <Card className="border-2 border-border shadow-lg rounded-none bg-card p-0 overflow-hidden text-left h-full flex flex-col">
+        <div className="p-6 border-b-2 border-border flex items-center gap-4">
+            <div className="w-12 h-12 bg-primary border-2 border-border flex items-center justify-center flex-shrink-0">
+                {icon}
+            </div>
+            <h3 className="font-head text-2xl font-bold text-foreground">{title}</h3>
+        </div>
+        <div className="p-6 flex-1">
+            <p className="font-medium text-muted-foreground">{children}</p>
+        </div>
+    </Card>
+);
 
 export default async function Home() {
     const session = await getSession();
@@ -14,39 +29,34 @@ export default async function Home() {
 
     return (
         <div className="min-h-screen bg-background text-foreground font-sans flex flex-col">
-            {/* --- DYNAMIC NAVBAR --- */}
-            {userData?.user ? (
-                <UserNavbar userName={userData.user.fullName} />
-            ) : (
-                <GuestNavbar />
-            )}
+            {userData?.user ? <UserNavbar userName={userData.user.fullName} /> : <GuestNavbar />}
 
-            {/* --- HERO SECTION --- */}
             <main className="flex-1">
+                {/* --- HERO SECTION --- */}
                 <section className="container mx-auto px-4 py-24 md:py-32 flex flex-col items-center text-center space-y-8">
-                    <Badge className="bg-accent text-black border-2 border-black rounded-none px-4 py-1 text-sm font-bold shadow-sm mb-4">
+                    <Badge className="bg-accent text-accent-foreground border-2 border-border rounded-none px-4 py-1 text-sm font-bold shadow-sm mb-4">
                         🚀 INNOVATEX HACKATHON 2025 FINALIST
                     </Badge>
 
                     <h1 className="text-5xl md:text-7xl lg:text-8xl font-head font-black uppercase leading-[0.9] tracking-tighter">
                         Stop Wasting <br/>
-                        <span className="text-primary bg-black px-2 text-white inline-block transform -rotate-1">Food.</span> Save <br/>
+                        <span className="text-primary bg-foreground px-2 inline-block transform -rotate-1 shadow-sm">Food.</span> Save <br/>
                         <span className="underline decoration-4 underline-offset-8 decoration-primary">Money.</span>
                     </h1>
 
-                    <p className="text-xl md:text-2xl text-muted-foreground max-w-2xl font-medium border-l-4 border-primary pl-6 text-left md:text-center md:border-l-0 md:pl-0 mx-auto">
+                    <p className="text-xl md:text-2xl text-muted-foreground max-w-3xl font-medium">
                         The retro-futuristic inventory tracker that helps your household eat smarter,
                         waste less, and contribute to a sustainable planet.
                     </p>
 
                     <div className="flex flex-col sm:flex-row gap-4 pt-4">
                         <Link href="/register">
-                            <Button className="h-14 px-8 text-lg bg-primary text-black border-2 border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] hover:translate-x-[2px] hover:translate-y-[2px] transition-all font-black rounded-none uppercase">
+                            <Button size="lg" className="h-14 px-8 text-lg shadow-md hover:shadow-lg transition-all font-black rounded-none uppercase">
                                 Start Tracking Now
                             </Button>
                         </Link>
                         <Link href="#features">
-                            <Button variant="secondary" className="h-14 px-8 text-lg bg-white text-black border-2 border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] hover:translate-x-[2px] hover:translate-y-[2px] transition-all font-black rounded-none uppercase">
+                            <Button size="lg" variant="secondary" className="h-14 px-8 text-lg shadow-md hover:shadow-lg transition-all font-black rounded-none uppercase">
                                 Learn More <ArrowRight className="ml-2 w-5 h-5" />
                             </Button>
                         </Link>
@@ -54,77 +64,38 @@ export default async function Home() {
                 </section>
 
                 {/* --- FEATURES SECTION --- */}
-                <section id="features" className="border-t-2 border-black bg-accent/20 py-20">
+                <section id="features" className="border-t-2 border-border bg-muted/10 py-20">
                     <div className="container mx-auto px-4">
-                        <div className="mb-12 text-center">
-                            <h2 className="text-4xl font-head font-black uppercase mb-4">Why Sustainabite?</h2>
-                            <p className="text-lg text-muted-foreground font-medium">Smart tools for the modern eco-warrior.</p>
+                        <div className="mb-16 text-center">
+                            <h2 className="text-4xl md:text-5xl font-head font-black uppercase mb-4">Why Sustainabite?</h2>
+                            <p className="text-lg text-muted-foreground font-medium max-w-2xl mx-auto">Smart tools for the modern eco-warrior, built with a retro-futuristic charm.</p>
                         </div>
 
-                        <div className="grid md:grid-cols-3 gap-8">
-                            {/* Feature 1 */}
-                            <Card className="border-2 border-black shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] rounded-none bg-white p-0 overflow-hidden">
-                                <div className="p-6 border-b-2 border-black">
-                                    <div className="w-12 h-12 bg-primary border-2 border-black flex items-center justify-center mb-4 shadow-sm">
-                                        <ListChecks className="w-6 h-6 text-black" />
-                                    </div>
-                                    <h3 className="font-head text-2xl font-bold">Inventory Tracking</h3>
-                                </div>
-                                <div className="p-6">
-                                    <p className="font-medium text-muted-foreground">
-                                        Log your groceries in seconds. Know exactly what you have at home before you buy more.
-                                    </p>
-                                </div>
-                            </Card>
-
-                            {/* Feature 2 */}
-                            <Card className="border-2 border-black shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] rounded-none bg-white p-0 overflow-hidden">
-                                <div className="p-6 border-b-2 border-black">
-                                    <div className="w-12 h-12 bg-destructive border-2 border-black flex items-center justify-center mb-4 shadow-sm">
-                                        <Leaf className="w-6 h-6 text-white" />
-                                    </div>
-                                    <h3 className="font-head text-2xl font-bold">Reduce Waste</h3>
-                                </div>
-                                <div className="p-6">
-                                    <p className="font-medium text-muted-foreground">
-                                        Get alerts before food expires. Turn potential waste into delicious meals with our tips.
-                                    </p>
-                                </div>
-                            </Card>
-
-                            {/* Feature 3 */}
-                            <Card className="border-2 border-black shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] rounded-none bg-white p-0 overflow-hidden">
-                                <div className="p-6 border-b-2 border-black">
-                                    <div className="w-12 h-12 bg-blue-400 border-2 border-black flex items-center justify-center mb-4 shadow-sm">
-                                        <Wallet className="w-6 h-6 text-black" />
-                                    </div>
-                                    <h3 className="font-head text-2xl font-bold">Smart Budgeting</h3>
-                                </div>
-                                <div className="p-6">
-                                    <p className="font-medium text-muted-foreground">
-                                        Track your spending habits. Save money by using what you already have efficiently.
-                                    </p>
-                                </div>
-                            </Card>
+                        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                            <FeatureCard icon={<ListChecks className="w-6 h-6 text-primary-foreground" />} title="Inventory Tracking">
+                                Log your groceries in seconds. Know exactly what you have at home before you buy more.
+                            </FeatureCard>
+                            <FeatureCard icon={<Leaf className="w-6 h-6 text-primary-foreground" />} title="Reduce Waste">
+                                Get alerts before food expires. Turn potential waste into delicious meals with our tips.
+                            </FeatureCard>
+                            <FeatureCard icon={<Wallet className="w-6 h-6 text-primary-foreground" />} title="Smart Budgeting">
+                                Track your spending habits. Save money by using what you already have efficiently.
+                            </FeatureCard>
+                            <FeatureCard icon={<BarChart className="w-6 h-6 text-primary-foreground" />} title="Impact Analytics">
+                                Visualize your progress with beautiful charts. See how much food, money, and CO2 you've saved.
+                            </FeatureCard>
+                            <FeatureCard icon={<Zap className="w-6 h-6 text-primary-foreground" />} title="Quick Add">
+                                Use our AI-powered scanner or quick-add buttons to log items in a flash.
+                            </FeatureCard>
+                            <FeatureCard icon={<Shield className="w-6 h-6 text-primary-foreground" />} title="Secure & Private">
+                                Your data is yours. We use secure, modern authentication to keep your household's data safe.
+                            </FeatureCard>
                         </div>
                     </div>
                 </section>
             </main>
 
-            {/* --- FOOTER --- */}
-            <footer className="border-t-2 border-black bg-black text-white py-12">
-                <div className="container mx-auto px-4 flex flex-col md:flex-row justify-between items-center gap-6">
-                    <div className="text-center md:text-left">
-                        <h3 className="font-head text-2xl font-bold text-primary">SUSTAINABITE</h3>
-                        <p className="text-sm text-gray-400 mt-2">Built by Team Off By One</p>
-                    </div>
-
-                    <div className="text-right">
-                        <p className="text-xs font-bold uppercase tracking-widest text-gray-500 mb-2">InnovateX Hackathon 2025</p>
-                        <p className="text-sm text-gray-300">SDG 2: Zero Hunger & SDG 12: Responsible Consumption</p>
-                    </div>
-                </div>
-            </footer>
+            <Footer />
         </div>
     );
 }

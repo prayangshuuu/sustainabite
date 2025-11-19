@@ -14,12 +14,28 @@ async function getUsers() {
     });
 }
 
+const ActionButton = ({ href, children }: { href: string, children: React.ReactNode }) => (
+    <Link href={href}>
+        <Button variant="outline" size="sm" className="border-2 border-border rounded-none shadow-sm hover:shadow-md">
+            {children}
+        </Button>
+    </Link>
+);
+
+const DeleteButton = ({ id }: { id: string }) => (
+    <form action={deleteUser.bind(null, id)}>
+        <Button variant="destructive" size="sm" type="submit" className="border-2 border-border rounded-none shadow-sm hover:shadow-md">
+            <Trash2 className="w-4 h-4" />
+        </Button>
+    </form>
+);
+
 export default async function AdminUsersPage() {
     const users = await getUsers();
 
     return (
         <div>
-            <div className="flex justify-between items-center mb-6">
+            <div className="flex justify-between items-center mb-8">
                 <PageHeader
                     title="User Management"
                     subtitle={`A total of ${users.length} users found.`}
@@ -32,10 +48,10 @@ export default async function AdminUsersPage() {
                 </Link>
             </div>
 
-            <Card className="border-2 border-border shadow-md rounded-none bg-card p-0">
+            <Card className="border-2 border-border shadow-xl rounded-none bg-card p-0">
                 <div className="overflow-x-auto">
                     <table className="w-full text-left">
-                        <thead className="bg-muted/30 border-b-2 border-border">
+                        <thead className="bg-muted/10 border-b-2 border-border">
                             <tr>
                                 <th className="p-4 font-bold uppercase text-sm text-muted-foreground">Full Name</th>
                                 <th className="p-4 font-bold uppercase text-sm text-muted-foreground">Email</th>
@@ -46,26 +62,20 @@ export default async function AdminUsersPage() {
                         </thead>
                         <tbody>
                             {users.map((user) => (
-                                <tr key={user.id} className="border-b-2 border-border/30 hover:bg-muted/10">
+                                <tr key={user.id} className="border-b-2 border-border/20 last:border-b-0 hover:bg-muted/10">
                                     <td className="p-4 font-medium text-foreground">{user.fullName}</td>
                                     <td className="p-4 text-muted-foreground">{user.email}</td>
                                     <td className="p-4">
-                                        <Badge className={`rounded-none font-bold text-xs uppercase ${user.role === 'ADMIN' ? 'bg-destructive text-destructive-foreground' : 'bg-primary/20 text-primary'}`}>
+                                        <Badge className={`rounded-none font-bold text-xs uppercase ${user.role === 'ADMIN' ? 'bg-destructive/20 text-destructive border-destructive/30' : 'bg-primary/20 text-primary border-primary/30'}`}>
                                             {user.role}
                                         </Badge>
                                     </td>
                                     <td className="p-4 text-muted-foreground">{new Date(user.createdAt).toLocaleDateString()}</td>
                                     <td className="p-4 flex justify-end gap-2">
-                                        <Link href={`/admin/users/edit/${user.id}`}>
-                                            <Button variant="outline" size="sm" className="border-2 border-border rounded-none">
-                                                <Edit className="w-4 h-4" />
-                                            </Button>
-                                        </Link>
-                                        <form action={deleteUser.bind(null, user.id)}>
-                                            <Button variant="destructive" size="sm" type="submit" className="border-2 border-border rounded-none">
-                                                <Trash2 className="w-4 h-4" />
-                                            </Button>
-                                        </form>
+                                        <ActionButton href={`/admin/users/edit/${user.id}`}>
+                                            <Edit className="w-4 h-4" />
+                                        </ActionButton>
+                                        <DeleteButton id={user.id} />
                                     </td>
                                 </tr>
                             ))}

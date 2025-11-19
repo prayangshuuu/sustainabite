@@ -1,88 +1,139 @@
-// app/actions/dashboard-actions.ts
+// src/app/actions/dashboard-actions.ts
 "use server";
 
-import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { endOfDay, addDays } from 'date-fns';
 import { revalidatePath } from "next/cache";
 
-// Get all data for the user
 export async function getUserData() {
     const session = await getSession();
-    if (!session) return null;
+    if (!session?.userId) {
+        return null;
+    }
 
-    const [user, inventory, logs, resources] = await Promise.all([
-        prisma.user.findUnique({ where: { id: session.userId as string } }),
-        prisma.inventoryItem.findMany({ where: { userId: session.userId as string }, orderBy: { expiryDate: 'asc' } }),
-        prisma.consumptionLog.findMany({ where: { userId: session.userId as string }, orderBy: { loggedAt: 'desc' }, take: 10 }),
-        prisma.resource.findMany({ take: 3 }), // Just get 3 tips for the dashboard
+    const user = await prisma.user.findUnique({
+        where: { id: session.userId },
+    });
+
+    if (!user) {
+        return null;
+    }
+
+    // Fetch all data in parallel for maximum performance
+    const [
+        inventory, 
+        allLogs, // Fetch all logs for calculation
+        resources, 
+        foodReferences
+    ] = await Promise.all([
+        prisma.inventoryItem.findMany({ where: { userId: user.id }, orderBy: { expiryDate: 'asc' } }),
+        prisma.consumptionLog.findMany({ where: { userId: user.id } }),
+        prisma.resource.findMany({ take: 3, orderBy: { id: 'desc' } }),
+        prisma.foodReference.findMany({ select: { name: true, costPerUnit: true } })
     ]);
 
-    return { user, inventory, logs, resources };
+    // --- DYNAMIC MONEY SAVED CALCULATION ---
+    const foodCostMap = new Map(foodReferences.map(food => [food.name.toLowerCase(), food.costPerUnit]));
+    const moneySaved = allLogs.reduce((total, log) => {
+        const cost = foodCostMap.get(log.itemName.toLowerCase());
+        // If item has a known cost, add it. Otherwise, add a default of $1.50 for the saved item.
+        return total + (cost ? cost * log.quantity : 1.50 * log.quantity);
+    }, 0);
+
+    // --- STATS CALCULATION ---
+    const inventoryCount = inventory.length;
+    const expiringSoonCount = inventory.filter(item => {
+        const today = new Date();
+        const expiryDate = new Date(item.expiryDate);
+        const diffDays = (expiryDate.getTime() - today.getTime()) / (1000 * 3600 * 24);
+        return diffDays <= 3 && diffDays >= 0;
+    }).length;
+    const consumedCount = allLogs.length;
+
+    const stats = {
+        inventoryCount,
+        expiringSoonCount,
+        consumedCount,
+        moneySaved,
+    };
+
+    // Return only the most recent 5 logs for display
+    const recentLogs = allLogs.sort((a, b) => new Date(b.loggedAt).getTime() - new Date(a.loggedAt).getTime()).slice(0, 5);
+
+    return { user, stats, inventory, logs: recentLogs, resources };
 }
 
-// Add item to Inventory
 export async function addToInventory(formData: FormData) {
     const session = await getSession();
-    if (!session) return { error: "Not authenticated" };
+    if (!session?.userId) throw new Error("Unauthorized");
 
     const name = formData.get("name") as string;
-    const quantity = parseInt(formData.get("quantity") as string);
+    const quantity = Number(formData.get("quantity"));
     const unit = formData.get("unit") as string;
+    const expiryDays = Number(formData.get("expiry"));
     const category = formData.get("category") as string;
-    const daysToExpiry = parseInt(formData.get("expiry") as string);
 
-    // Calculate date
-    const expiryDate = new Date();
-    expiryDate.setDate(expiryDate.getDate() + daysToExpiry);
+    if (!name || !quantity || !unit || !expiryDays) {
+        throw new Error("Missing required fields for inventory item.");
+    }
 
     await prisma.inventoryItem.create({
         data: {
-            userId: session.userId as string,
+            userId: session.userId,
             name,
             quantity,
             unit,
             category,
-            expiryDate,
+            expiryDate: addDays(new Date(), expiryDays),
         },
     });
 
     revalidatePath("/dashboard");
+    revalidatePath("/inventory");
 }
 
-// Log Consumption (Eat food)
 export async function logConsumption(formData: FormData) {
     const session = await getSession();
-    if (!session) return { error: "Not authenticated" };
+    if (!session?.userId) throw new Error("Unauthorized");
 
-    const itemName = formData.get("itemName") as string;
-    const quantity = parseInt(formData.get("quantity") as string);
-    const category = formData.get("category") as string;
     const itemId = formData.get("itemId") as string;
+    const itemName = formData.get("itemName") as string;
+    const category = formData.get("category") as string;
+    const quantityToLog = Number(formData.get("quantity"));
 
-    // Create the Log
-    await prisma.consumptionLog.create({
-        data: {
-            userId: session.userId as string,
-            itemName,
-            quantity,
-            category,
-        },
-    });
-
-    // Remove from Inventory (if linked to an item)
-    if (itemId) {
-        const item = await prisma.inventoryItem.findUnique({ where: { id: itemId } });
-        if (item) {
-            if (item.quantity <= quantity) {
-                await prisma.inventoryItem.delete({ where: { id: itemId } });
-            } else {
-                await prisma.inventoryItem.update({
-                    where: { id: itemId },
-                    data: { quantity: item.quantity - quantity }
-                });
-            }
-        }
+    if (!itemId || !itemName || !category || !quantityToLog) {
+        throw new Error("Missing required fields for consumption log.");
     }
 
+    const itemInInventory = await prisma.inventoryItem.findUnique({ where: { id: itemId } });
+
+    if (!itemInInventory) {
+        throw new Error("Item not found in inventory.");
+    }
+
+    // Use a transaction to ensure both actions succeed or neither do.
+    await prisma.$transaction([
+        prisma.consumptionLog.create({
+            data: {
+                userId: session.userId,
+                itemName,
+                category,
+                quantity: quantityToLog,
+            },
+        }),
+        // Decrement or delete the item
+        itemInInventory.quantity > quantityToLog
+            ? prisma.inventoryItem.update({
+                where: { id: itemId },
+                data: { quantity: itemInInventory.quantity - quantityToLog },
+              })
+            : prisma.inventoryItem.delete({
+                where: { id: itemId },
+              }),
+    ]);
+
     revalidatePath("/dashboard");
+    revalidatePath("/inventory");
+    revalidatePath("/logs");
 }

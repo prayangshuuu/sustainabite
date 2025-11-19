@@ -1,6 +1,8 @@
+"use client"; 
+
 import Link from "next/link";
 import { Button } from "@/components/retroui/Button";
-import { logout } from "@/lib/auth";
+import { logout } from "@/app/actions/auth-actions";
 import { User, LogOut, LayoutDashboard, Leaf, ScanLine } from "lucide-react";
 
 interface UserNavbarProps {
@@ -9,44 +11,33 @@ interface UserNavbarProps {
 
 export function UserNavbar({ userName }: UserNavbarProps) {
     return (
-        <nav className="border-b-2 border-border bg-background p-4 sticky top-0 z-50 w-full">
-            <div className="container mx-auto flex justify-between items-center">
-
-                {/* Logo & Main Nav */}
-                <div className="flex items-center gap-8">
-                    <Link href="/dashboard" className="flex items-center gap-2 group">
-                        <div className="w-6 h-6 bg-primary border-2 border-border group-hover:bg-primary-hover transition-colors"></div>
-                        <span className="font-head font-bold text-xl tracking-tight hidden md:block">SUSTAINABITE</span>
+        <header className="border-b-2 border-border bg-card sticky top-0 z-50">
+            <div className="container mx-auto px-4 h-16 flex items-center justify-between">
+                <div className="flex items-center gap-6">
+                    <Link href="/dashboard" className="flex items-center gap-2">
+                        <div className="w-8 h-8 bg-primary border-2 border-border shadow-sm"></div>
+                        <span className="text-xl font-head font-bold tracking-tight text-foreground">SUSTAINABITE</span>
                     </Link>
-
-                    <div className="hidden md:flex items-center gap-6 text-sm font-bold">
-                        <Link href="/dashboard" className="flex items-center gap-2 hover:text-primary transition-colors">
-                            <LayoutDashboard className="w-4 h-4"/> Dashboard
-                        </Link>
-                        <Link href="/resources" className="flex items-center gap-2 hover:text-primary transition-colors">
-                            <Leaf className="w-4 h-4"/> Resources
-                        </Link>
-                        <Link href="/upload" className="flex items-center gap-2 hover:text-primary transition-colors">
-                            <ScanLine className="w-4 h-4"/> Scanner
-                        </Link>
-                    </div>
+                    <nav className="hidden md:flex items-center gap-4 font-bold text-sm">
+                        <Link href="/dashboard" className="flex items-center gap-2 hover:text-primary transition-colors"><LayoutDashboard className="w-4 h-4" /> Dashboard</Link>
+                        <Link href="/resources" className="flex items-center gap-2 hover:text-primary transition-colors"><Leaf className="w-4 h-4" /> Resources</Link>
+                        <Link href="/scanner" className="flex items-center gap-2 hover:text-primary transition-colors"><ScanLine className="w-4 h-4" /> Scanner</Link>
+                    </nav>
                 </div>
 
-                {/* User Actions */}
-                <div className="flex items-center gap-3">
-                    <Link href="/profile">
-                        <Button variant="outline" size="sm" className="border-2 border-border font-bold rounded-none shadow-sm bg-background hover:bg-accent transition-all">
-                            <User className="w-4 h-4 mr-2"/> <span className="hidden sm:inline">{userName}</span>
-                        </Button>
+                <div className="flex items-center gap-6">
+                    <Link href="/profile" className="flex items-center gap-2 font-bold text-sm hover:text-primary transition-colors">
+                        <User className="w-4 h-4 text-muted-foreground" />
+                        <span>{userName}</span>
                     </Link>
-
-                    <form action={async () => { "use server"; await logout(); }}>
-                        <Button variant="ghost" size="icon" className="hover:bg-destructive hover:text-destructive-foreground rounded-none border-2 border-transparent hover:border-border transition-all" title="Logout">
-                            <LogOut className="w-4 h-4" />
+                    <form action={logout}>
+                        <Button variant="secondary" className="border-2 border-border shadow-sm rounded-none font-bold">
+                            <LogOut className="w-4 h-4 mr-2" />
+                            Logout
                         </Button>
                     </form>
                 </div>
             </div>
-        </nav>
+        </header>
     );
 }

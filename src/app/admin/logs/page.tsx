@@ -14,12 +14,28 @@ async function getLogs() {
     });
 }
 
+const ActionButton = ({ href, children }: { href: string, children: React.ReactNode }) => (
+    <Link href={href}>
+        <Button variant="outline" size="sm" className="border-2 border-border rounded-none shadow-sm hover:shadow-md">
+            {children}
+        </Button>
+    </Link>
+);
+
+const DeleteButton = ({ id }: { id: string }) => (
+    <form action={deleteLog.bind(null, id)}>
+        <Button variant="destructive" size="sm" type="submit" className="border-2 border-border rounded-none shadow-sm hover:shadow-md">
+            <Trash2 className="w-4 h-4" />
+        </Button>
+    </form>
+);
+
 export default async function AdminLogsPage() {
     const logs = await getLogs();
 
     return (
         <div>
-            <div className="flex justify-between items-center mb-6">
+            <div className="flex justify-between items-center mb-8">
                 <PageHeader
                     title="Log Management"
                     subtitle={`A total of ${logs.length} consumption logs found.`}
@@ -32,10 +48,10 @@ export default async function AdminLogsPage() {
                 </Link>
             </div>
 
-            <Card className="border-2 border-border shadow-md rounded-none bg-card p-0">
+            <Card className="border-2 border-border shadow-xl rounded-none bg-card p-0">
                 <div className="overflow-x-auto">
                     <table className="w-full text-left">
-                        <thead className="bg-muted/30 border-b-2 border-border">
+                        <thead className="bg-muted/10 border-b-2 border-border">
                             <tr>
                                 <th className="p-4 font-bold uppercase text-sm text-muted-foreground">User</th>
                                 <th className="p-4 font-bold uppercase text-sm text-muted-foreground">Item Name</th>
@@ -47,23 +63,17 @@ export default async function AdminLogsPage() {
                         </thead>
                         <tbody>
                             {logs.map((log) => (
-                                <tr key={log.id} className="border-b-2 border-border/30 hover:bg-muted/10">
+                                <tr key={log.id} className="border-b-2 border-border/20 last:border-b-0 hover:bg-muted/10">
                                     <td className="p-4 font-medium text-foreground">{log.user.fullName}</td>
                                     <td className="p-4 text-muted-foreground">{log.itemName}</td>
                                     <td className="p-4 text-muted-foreground">{log.category}</td>
                                     <td className="p-4 text-muted-foreground">{log.quantity}</td>
                                     <td className="p-4 text-muted-foreground">{new Date(log.loggedAt).toLocaleString()}</td>
                                     <td className="p-4 flex justify-end gap-2">
-                                        <Link href={`/admin/logs/edit/${log.id}`}>
-                                            <Button variant="outline" size="sm" className="border-2 border-border rounded-none">
-                                                <Edit className="w-4 h-4" />
-                                            </Button>
-                                        </Link>
-                                        <form action={deleteLog.bind(null, log.id)}>
-                                            <Button variant="destructive" size="sm" type="submit" className="border-2 border-border rounded-none">
-                                                <Trash2 className="w-4 h-4" />
-                                            </Button>
-                                        </form>
+                                        <ActionButton href={`/admin/logs/edit/${log.id}`}>
+                                            <Edit className="w-4 h-4" />
+                                        </ActionButton>
+                                        <DeleteButton id={log.id} />
                                     </td>
                                 </tr>
                             ))}
