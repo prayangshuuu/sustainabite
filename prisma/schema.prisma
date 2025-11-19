@@ -1,15 +1,90 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+// prisma/schema.prisma
 
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider = "prisma-client-js"
 }
 
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+}
+
+// Defined the Roles for permission management
+enum Role {
+  USER
+  ADMIN
+}
+
+// User model for authentication and profile management
+model User {
+  id            String   @id @default(uuid())
+  email         String   @unique
+  password      String
+  fullName      String
+  role          Role     @default(USER)
+  householdSize Int      @default(1)
+  dietaryPref   String?
+  budgetRange   String?
+  location      String?
+  createdAt     DateTime @default(now())
+
+  // Relations to other models
+  inventory InventoryItem[]
+  logs      ConsumptionLog[]
+  uploads   ImageUpload[]
+}
+
+// Reference data for common food items (Seeded Data)
+model FoodReference {
+  id            String @id @default(uuid())
+  name          String
+  category      String
+  typicalExpiry Int
+  costPerUnit   Float
+}
+
+// Inventory items specific to a user
+model InventoryItem {
+  id     String @id @default(uuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id])
+
+  name       String
+  quantity   Int
+  unit       String
+  expiryDate DateTime
+  category   String
+  addedAt    DateTime @default(now())
+}
+
+// History of food consumption for tracking
+model ConsumptionLog {
+  id     String @id @default(uuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id])
+
+  itemName String
+  category String
+  quantity Int
+  loggedAt DateTime @default(now())
+}
+
+// Educational resources and tips (Seeded Data)
+model Resource {
+  id          String  @id @default(uuid())
+  title       String
+  description String
+  url         String?
+  category    String
+  type        String
+}
+
+// Image storage for future AI scanning features
+model ImageUpload {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id])
+  imageUrl   String
+  uploadedAt DateTime @default(now())
+  status     String   @default("pending")
 }
