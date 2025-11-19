@@ -2,46 +2,60 @@ import Link from "next/link";
 import { Button } from "@/components/retroui/Button";
 import { Card } from "@/components/retroui/Card";
 import { loginUser } from "@/app/actions/auth-actions";
+import { GuestNavbar } from "@/components/layout/GuestNavbar";
+import { Footer } from "@/components/layout/Footer";
+import { FormInput } from "@/components/ui/FormInput";
+import { AuthCardHeader } from "@/components/ui/AuthCardHeader";
 
 export default function LoginPage() {
     return (
-        <div className="min-h-screen bg-background flex items-center justify-center p-4">
-            <Card className="w-full max-w-md border-2 border-black shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] rounded-none bg-white p-0 overflow-hidden">
-                {/* Custom Header using div because CardHeader is unavailable */}
-                <div className="p-6 border-b-2 border-black bg-primary">
-                    <h1 className="text-2xl font-head font-black uppercase text-center">Welcome Back</h1>
-                </div>
-                <div className="p-6">
-                    <form action={loginUser} className="space-y-4">
-                        <div className="space-y-2">
-                            <label className="font-bold text-sm">Email</label>
-                            <input
+        <div className="min-h-screen bg-background font-sans flex flex-col text-foreground">
+            <GuestNavbar />
+
+            <main className="flex-1 flex items-center justify-center p-4 py-12">
+                <Card className="w-full max-w-md border-2 border-border shadow-xl rounded-none bg-card p-0 overflow-hidden">
+
+                    {/* Header - Primary Color */}
+                    <AuthCardHeader
+                        title="Welcome Back"
+                        subtitle="Access your inventory & track impact."
+                        className="bg-primary text-primary-foreground"
+                    />
+
+                    <div className="p-8">
+                        <form action={loginUser} className="space-y-6">
+                            <FormInput
+                                label="Email Address"
                                 name="email"
                                 type="email"
+                                placeholder="name@example.com"
                                 required
-                                className="w-full h-10 px-3 border-2 border-black rounded-none focus:outline-none focus:ring-2 focus:ring-black focus:ring-offset-2"
-                                placeholder="user@prayangshu.com"
                             />
-                        </div>
-                        <div className="space-y-2">
-                            <label className="font-bold text-sm">Password</label>
-                            <input
+
+                            <FormInput
+                                label="Password"
                                 name="password"
                                 type="password"
-                                required
-                                className="w-full h-10 px-3 border-2 border-black rounded-none focus:outline-none focus:ring-2 focus:ring-black focus:ring-offset-2"
                                 placeholder="••••••••"
+                                required
                             />
+
+                            <Button className="w-full h-14 bg-foreground text-background border-2 border-border shadow-[4px_4px_0px_0px_var(--border)] hover:shadow-none hover:translate-x-[2px] hover:translate-y-[2px] transition-all font-black text-lg rounded-none uppercase tracking-wider">
+                                Sign In
+                            </Button>
+                        </form>
+
+                        <div className="mt-8 text-center text-sm font-bold text-muted-foreground">
+                            <span>Don't have an account? </span>
+                            <Link href="/register" className="text-foreground underline decoration-2 underline-offset-4 hover:text-primary transition-colors">
+                                Register here
+                            </Link>
                         </div>
-                        <Button className="w-full bg-black text-white hover:bg-gray-800 border-2 border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,0.2)] hover:shadow-none hover:translate-x-[2px] hover:translate-y-[2px] transition-all font-bold rounded-none h-12">
-                            LOGIN
-                        </Button>
-                    </form>
-                    <div className="mt-4 text-center text-sm font-medium">
-                        New here? <Link href="/register" className="underline decoration-2 underline-offset-2 hover:text-primary">Create an account</Link>
                     </div>
-                </div>
-            </Card>
+                </Card>
+            </main>
+
+            <Footer />
         </div>
     );
 }

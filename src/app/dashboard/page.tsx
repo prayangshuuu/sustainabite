@@ -2,9 +2,11 @@ import Link from "next/link";
 import { Button } from "@/components/retroui/Button";
 import { Card } from "@/components/retroui/Card";
 import { Badge } from "@/components/retroui/Badge";
-import { logout } from "@/lib/auth";
 import { getUserData, addToInventory, logConsumption } from "@/app/actions/dashboard-actions";
-import { Plus, Upload, Utensils } from "lucide-react";
+import { UserNavbar } from "@/components/layout/UserNavbar";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { Footer } from "@/components/layout/Footer";
+import { Plus, Upload, Utensils, ArrowRight, Leaf } from "lucide-react";
 
 export default async function Dashboard() {
     const data = await getUserData();
@@ -12,165 +14,145 @@ export default async function Dashboard() {
     if (!data || !data.user) return <div>Loading...</div>;
 
     return (
-        <div className="min-h-screen bg-background font-sans">
-            {/* --- NAVBAR --- */}
-            <nav className="border-b-2 border-black bg-white p-4 flex justify-between items-center sticky top-0 z-10">
-                <div className="flex items-center gap-2">
-                    <div className="w-6 h-6 bg-primary border-2 border-black"></div>
-                    <span className="font-head font-bold text-xl tracking-tight">DASHBOARD</span>
-                </div>
-                <div className="flex items-center gap-4">
-                    {/* UPDATED: Link to Profile Page */}
-                    <Link href="/profile" className="font-bold hidden sm:inline-block hover:underline decoration-2 underline-offset-4">
-                        Hello, {data.user.fullName} 👤
-                    </Link>
-                    <form action={async () => { "use server"; await logout(); }}>
-                        <Button variant="destructive" size="sm" className="border-2 border-black font-bold rounded-none shadow-sm">
-                            LOGOUT
-                        </Button>
-                    </form>
-                </div>
-            </nav>
+        <div className="min-h-screen bg-background font-sans flex flex-col">
+            <UserNavbar userName={data.user.fullName} />
 
-            <div className="container mx-auto p-4 md:p-8 space-y-8">
+            <main className="container mx-auto p-4 md:p-8 flex-1">
+                <PageHeader title="Dashboard" subtitle="Overview of your sustainability metrics." />
 
-                {/* --- TOP STATS --- */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <Card className="border-2 border-black bg-accent p-4 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] rounded-none">
-                        <h3 className="font-bold text-sm uppercase">Inventory Items</h3>
-                        <p className="text-4xl font-head font-black">{data.inventory.length}</p>
+                {/* --- METRICS --- */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                    <Card className="border-2 border-border bg-accent p-6 shadow-lg rounded-none">
+                        <h3 className="font-bold text-xs uppercase tracking-widest mb-2 text-accent-foreground">Total Items</h3>
+                        <p className="text-5xl font-head font-black text-accent-foreground">{data.inventory.length}</p>
                     </Card>
-                    <Card className="border-2 border-black bg-blue-200 p-4 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] rounded-none">
-                        <h3 className="font-bold text-sm uppercase">Meals Logged</h3>
-                        <p className="text-4xl font-head font-black">{data.logs.length}</p>
+                    <Card className="border-2 border-border bg-card p-6 shadow-lg rounded-none">
+                        <h3 className="font-bold text-xs uppercase tracking-widest mb-2 text-muted-foreground">Activity Logs</h3>
+                        <p className="text-5xl font-head font-black text-foreground">{data.logs.length}</p>
                     </Card>
-                    <Card className="border-2 border-black bg-green-200 p-4 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] rounded-none">
-                        <h3 className="font-bold text-sm uppercase">Budget Range</h3>
-                        <p className="text-2xl font-head font-black mt-2">{data.user.budgetRange || "Not Set"}</p>
+                    <Card className="border-2 border-border bg-card p-6 shadow-lg rounded-none">
+                        <h3 className="font-bold text-xs uppercase tracking-widest mb-2 text-muted-foreground">Budget Status</h3>
+                        <p className="text-4xl font-head font-black uppercase text-foreground">{data.user.budgetRange || "N/A"}</p>
                     </Card>
                 </div>
 
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
 
-                    {/* --- LEFT COLUMN: INVENTORY --- */}
+                    {/* --- MAIN CONTENT: INVENTORY --- */}
                     <div className="lg:col-span-2 space-y-6">
-                        <div className="flex justify-between items-end border-b-2 border-black pb-2">
-                            <h2 className="text-3xl font-head font-black uppercase">Your Fridge</h2>
-                            <Badge className="bg-primary text-black border-2 border-black rounded-none px-3 py-1">
+                        <div className="flex justify-between items-end border-b-2 border-border pb-4">
+                            <h2 className="text-2xl font-head font-black uppercase tracking-tight text-foreground">My Inventory</h2>
+                            <Badge className="bg-primary text-primary-foreground border-2 border-border rounded-none px-3 py-1 text-sm font-bold shadow-sm">
                                 {data.inventory.length} Items
                             </Badge>
                         </div>
 
-                        {/* Add Item Form */}
-                        <Card className="border-2 border-black p-4 bg-white rounded-none shadow-sm">
-                            <h4 className="font-bold mb-2 flex items-center gap-2"><Plus className="w-4 h-4"/> Add New Item</h4>
-                            <form action={addToInventory} className="flex flex-wrap gap-2">
-                                <input name="name" placeholder="Item Name (e.g. Milk)" required className="flex-1 border-2 border-black px-2 py-1 rounded-none h-10 focus:outline-none focus:ring-2 focus:ring-primary" />
-                                <input name="quantity" type="number" placeholder="Qty" required className="w-16 border-2 border-black px-2 py-1 rounded-none h-10" />
-                                <select name="unit" className="border-2 border-black px-2 py-1 rounded-none h-10 bg-white">
+                        {/* Add Item Widget */}
+                        <Card className="border-2 border-border p-6 bg-card rounded-none shadow-md">
+                            <h4 className="font-bold mb-4 flex items-center gap-2 uppercase tracking-wide text-sm text-foreground">
+                                <Plus className="w-4 h-4"/> Quick Add Item
+                            </h4>
+                            <form action={addToInventory} className="grid grid-cols-12 gap-3">
+                                <input name="name" placeholder="Item Name" required className="col-span-12 md:col-span-4 border-2 border-border px-3 py-2 rounded-none bg-background focus:outline-none focus:ring-2 focus:ring-primary text-foreground" />
+                                <input name="quantity" type="number" placeholder="Qty" required className="col-span-4 md:col-span-2 border-2 border-border px-3 py-2 rounded-none bg-background text-foreground" />
+                                <select name="unit" className="col-span-4 md:col-span-2 border-2 border-border px-3 py-2 rounded-none bg-background text-foreground">
                                     <option value="pcs">pcs</option>
                                     <option value="kg">kg</option>
                                     <option value="L">L</option>
                                 </select>
-                                <select name="category" className="border-2 border-black px-2 py-1 rounded-none h-10 bg-white">
-                                    <option value="Dairy">Dairy</option>
-                                    <option value="Vegetable">Veg</option>
-                                    <option value="Fruit">Fruit</option>
-                                    <option value="Grain">Grain</option>
-                                    <option value="Protein">Protein</option>
-                                </select>
-                                <input name="expiry" type="number" placeholder="Days to Expire" required className="w-24 border-2 border-black px-2 py-1 rounded-none h-10" />
-                                <Button className="bg-black text-white border-2 border-black rounded-none h-10 px-4 font-bold hover:bg-gray-800">ADD</Button>
+                                <input name="expiry" type="number" placeholder="Days" required className="col-span-4 md:col-span-2 border-2 border-border px-3 py-2 rounded-none bg-background text-foreground" />
+                                <Button className="col-span-12 md:col-span-2 bg-foreground text-background border-2 border-border rounded-none font-bold hover:bg-primary hover:text-primary-foreground transition-colors uppercase tracking-wider">
+                                    ADD
+                                </Button>
+                                <input type="hidden" name="category" value="Pantry" /> {/* Default category fallback */}
                             </form>
                         </Card>
 
-                        {/* Inventory List */}
-                        <div className="grid gap-4">
+                        {/* Item List */}
+                        <div className="space-y-3">
                             {data.inventory.map((item) => (
-                                <div key={item.id} className="flex items-center justify-between border-2 border-black p-3 bg-white shadow-[4px_4px_0px_0px_rgba(0,0,0,0.2)] transition-all hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none">
+                                <div key={item.id} className="group flex items-center justify-between border-2 border-border p-4 bg-card shadow-sm hover:shadow-md transition-all hover:-translate-y-1">
                                     <div className="flex items-center gap-4">
-                                        <div className="w-10 h-10 bg-gray-100 border-2 border-black flex items-center justify-center font-bold">
+                                        <div className="w-12 h-12 bg-muted/20 border-2 border-border flex items-center justify-center font-head font-bold text-xl text-foreground group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
                                             {item.name.charAt(0)}
                                         </div>
                                         <div>
-                                            <h4 className="font-bold text-lg leading-none">{item.name}</h4>
-                                            <p className="text-xs text-gray-500 font-bold uppercase mt-1">
-                                                Exp: {new Date(item.expiryDate).toLocaleDateString()} • {item.category}
-                                            </p>
+                                            <h4 className="font-bold text-lg leading-none uppercase text-foreground">{item.name}</h4>
+                                            <div className="flex gap-2 mt-1">
+                                                <span className="text-xs font-bold bg-muted/30 px-1 border border-border text-muted-foreground">{item.category}</span>
+                                                <span className="text-xs font-bold text-muted-foreground">Exp: {new Date(item.expiryDate).toLocaleDateString()}</span>
+                                            </div>
                                         </div>
                                     </div>
-                                    <div className="flex items-center gap-4">
-                                        <span className="font-head font-bold text-xl">{item.quantity} <span className="text-sm font-sans font-normal">{item.unit}</span></span>
-
-                                        {/* Eat Button (Log Consumption) */}
+                                    <div className="flex items-center gap-6">
+                                        <span className="font-head font-bold text-2xl text-foreground">{item.quantity} <span className="text-sm font-sans font-normal text-muted-foreground">{item.unit}</span></span>
                                         <form action={logConsumption}>
                                             <input type="hidden" name="itemId" value={item.id} />
                                             <input type="hidden" name="itemName" value={item.name} />
                                             <input type="hidden" name="category" value={item.category} />
                                             <input type="hidden" name="quantity" value="1" />
-                                            <Button size="icon" variant="outline" className="border-2 border-black rounded-none h-8 w-8 hover:bg-primary" title="Eat 1 unit">
-                                                <Utensils className="w-4 h-4" />
+                                            <Button size="icon" variant="outline" className="border-2 border-border rounded-none h-10 w-10 hover:bg-primary hover:text-primary-foreground transition-colors" title="Consume 1">
+                                                <Utensils className="w-5 h-5" />
                                             </Button>
                                         </form>
                                     </div>
                                 </div>
                             ))}
                             {data.inventory.length === 0 && (
-                                <div className="text-center p-8 border-2 border-dashed border-gray-400 text-gray-500 font-bold">
-                                    Your fridge is empty! Add some items above.
+                                <div className="p-12 border-2 border-dashed border-muted text-muted-foreground text-center font-bold uppercase tracking-widest">
+                                    No items tracked. Add something above!
                                 </div>
                             )}
                         </div>
                     </div>
 
-                    {/* --- RIGHT COLUMN: ACTIONS & LOGS --- */}
+                    {/* --- SIDEBAR --- */}
                     <div className="space-y-8">
 
-                        {/* Image Upload Placeholder */}
-                        <Card className="border-2 border-black p-6 bg-primary/20 rounded-none shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-                            <h3 className="font-head font-black uppercase mb-2">Quick Scan</h3>
-                            <p className="text-sm mb-4">Upload a receipt or photo to auto-add items (Coming in Part 2).</p>
-                            {/* UPDATED: Link to Upload Page */}
+                        <Card className="border-2 border-border p-8 bg-card rounded-none shadow-lg">
+                            <h3 className="font-head font-black uppercase mb-2 text-xl text-foreground">Receipt Scanner</h3>
+                            <p className="text-sm font-medium mb-6 text-muted-foreground">Auto-import items from your grocery receipts using AI.</p>
                             <Link href="/upload">
-                                <Button className="w-full border-2 border-black bg-white text-black font-bold rounded-none hover:bg-gray-50">
-                                    <Upload className="mr-2 w-4 h-4"/> Upload Image
+                                <Button className="w-full h-12 border-2 border-border bg-primary text-primary-foreground font-bold rounded-none hover:bg-primary/90 shadow-sm transition-all">
+                                    <Upload className="mr-2 w-4 h-4"/> Launch Scanner
                                 </Button>
                             </Link>
                         </Card>
 
-                        {/* Recent Logs */}
-                        <div>
-                            <h3 className="font-head font-black uppercase text-xl mb-4 border-b-2 border-black pb-2">Recent Activity</h3>
-                            <div className="space-y-2">
+                        <div className="border-2 border-border bg-card p-6 shadow-md rounded-none">
+                            <h3 className="font-head font-black uppercase text-lg mb-4 border-b-2 border-border pb-2 text-foreground">Recent Logs</h3>
+                            <ul className="space-y-3">
                                 {data.logs.map((log) => (
-                                    <div key={log.id} className="text-sm border-l-4 border-black pl-3 py-1">
-                                        <p><span className="font-bold">Consumed:</span> {log.quantity}x {log.itemName}</p>
-                                        <p className="text-xs text-gray-500">{new Date(log.loggedAt).toLocaleDateString()}</p>
-                                    </div>
+                                    <li key={log.id} className="text-sm flex justify-between items-center">
+                                        <span className="font-bold truncate text-foreground">{log.itemName}</span>
+                                        <span className="text-xs font-mono bg-muted/20 px-1 border border-border text-muted-foreground">-{log.quantity}</span>
+                                    </li>
                                 ))}
-                                {data.logs.length === 0 && <p className="text-sm text-gray-500">No activity yet.</p>}
-                            </div>
+                                {data.logs.length === 0 && <li className="text-xs text-muted-foreground italic">No recent activity</li>}
+                            </ul>
                         </div>
 
-                        {/* Smart Tips */}
-                        <div>
-                            <div className="flex justify-between items-end border-b-2 border-black pb-2 mb-4">
-                                <h3 className="font-head font-black uppercase text-xl">Smart Tips</h3>
-                                <Link href="/resources" className="text-xs font-bold underline decoration-2 hover:text-primary">VIEW ALL</Link>
+                        <div className="bg-card border-2 border-border p-6 shadow-md rounded-none">
+                            <div className="flex justify-between items-center mb-4">
+                                <h3 className="font-head font-black uppercase text-lg text-foreground">Tips</h3>
+                                <Link href="/resources" className="text-xs font-bold underline decoration-2 hover:text-primary text-foreground">VIEW ALL</Link>
                             </div>
-                            <div className="space-y-3">
+                            <div className="space-y-4">
                                 {data.resources.map((res) => (
-                                    <Card key={res.id} className="p-3 border-2 border-black rounded-none bg-yellow-50 text-sm">
-                                        <p className="font-bold mb-1">{res.title}</p>
-                                        <p className="text-xs text-gray-600">{res.description}</p>
-                                    </Card>
+                                    <div key={res.id} className="text-sm border-l-4 border-primary pl-3">
+                                        <p className="font-bold leading-tight text-foreground">{res.title}</p>
+                                        <Link href={`/resources`} className="text-[10px] uppercase font-bold text-muted-foreground hover:text-primary flex items-center mt-1">
+                                            Read <ArrowRight className="w-3 h-3 ml-1"/>
+                                        </Link>
+                                    </div>
                                 ))}
                             </div>
                         </div>
 
                     </div>
                 </div>
-            </div>
+            </main>
+            <Footer />
         </div>
     );
 }

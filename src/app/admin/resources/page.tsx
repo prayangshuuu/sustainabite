@@ -2,46 +2,42 @@ import Link from "next/link";
 import { Button } from "@/components/retroui/Button";
 import { addResource, deleteResource } from "@/app/actions/admin-actions";
 import { prisma } from "@/lib/prisma";
+import { AdminNavbar } from "@/components/layout/AdminNavbar";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { Footer } from "@/components/layout/Footer";
+import { FormInput } from "@/components/ui/FormInput";
 import { ArrowLeft, Trash2, Plus, Edit } from "lucide-react";
-import { logout } from "@/lib/auth";
 
 export default async function AdminResourcesPage() {
     const resources = await prisma.resource.findMany({ orderBy: { category: 'asc' } });
 
     return (
-        <div className="min-h-screen bg-background font-sans">
-            {/* NAVBAR */}
-            <nav className="border-b-2 border-black bg-white p-4 flex justify-between items-center sticky top-0 z-10">
-                <div className="flex items-center gap-2">
+        <div className="min-h-screen bg-background font-sans flex flex-col">
+            <AdminNavbar />
+
+            <main className="container mx-auto p-4 md:p-8 flex-1">
+                <PageHeader title="Content Manager" subtitle="Create and edit sustainability tips.">
                     <Link href="/admin">
-                        <Button variant="outline" size="sm" className="border-2 border-black font-bold rounded-none shadow-sm">
-                            <ArrowLeft className="w-4 h-4 mr-2"/> ADMIN HOME
+                        <Button variant="outline" className="border-2 border-border rounded-none font-bold bg-card">
+                            <ArrowLeft className="mr-2 w-4 h-4"/> Back
                         </Button>
                     </Link>
-                </div>
-                <div className="font-head font-bold text-xl uppercase tracking-tight">Resource Manager</div>
-                <form action={async () => { "use server"; await logout(); }}>
-                    <Button variant="destructive" size="sm" className="border-2 border-black font-bold rounded-none shadow-sm">LOGOUT</Button>
-                </form>
-            </nav>
+                </PageHeader>
 
-            <div className="container mx-auto p-8">
                 <div className="grid lg:grid-cols-3 gap-8">
 
-                    {/* --- ADD NEW RESOURCE FORM --- */}
+                    {/* --- ADD FORM --- */}
                     <div className="lg:col-span-1">
-                        <div className="bg-white border-2 border-black p-6 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] sticky top-24">
-                            <h2 className="text-xl font-bold border-b-2 border-black pb-2 mb-4 flex items-center gap-2">
+                        <div className="bg-card border-2 border-border p-6 shadow-lg sticky top-24 rounded-none">
+                            <h2 className="text-xl font-bold border-b-2 border-border pb-4 mb-6 flex items-center gap-2 uppercase text-foreground">
                                 <Plus className="w-5 h-5"/> Create New
                             </h2>
                             <form action={addResource} className="space-y-4">
-                                <div>
-                                    <label className="text-xs font-bold uppercase">Title</label>
-                                    <input name="title" required className="w-full border-2 border-black p-2 rounded-none bg-gray-50 focus:bg-white focus:ring-2 focus:ring-primary outline-none"/>
-                                </div>
-                                <div>
-                                    <label className="text-xs font-bold uppercase">Category</label>
-                                    <select name="category" className="w-full border-2 border-black p-2 rounded-none bg-white">
+                                <FormInput label="Title" name="title" required />
+
+                                <div className="space-y-2">
+                                    <label className="font-bold text-sm uppercase tracking-wide text-foreground">Category</label>
+                                    <select name="category" className="w-full h-12 px-4 border-2 border-border rounded-none bg-background focus:ring-2 focus:ring-primary">
                                         <option value="Vegetable">Vegetable</option>
                                         <option value="Fruit">Fruit</option>
                                         <option value="Dairy">Dairy</option>
@@ -51,53 +47,52 @@ export default async function AdminResourcesPage() {
                                         <option value="Budget">Budget</option>
                                     </select>
                                 </div>
-                                <div>
-                                    <label className="text-xs font-bold uppercase">Type</label>
-                                    <select name="type" className="w-full border-2 border-black p-2 rounded-none bg-white">
+
+                                <div className="space-y-2">
+                                    <label className="font-bold text-sm uppercase tracking-wide text-foreground">Type</label>
+                                    <select name="type" className="w-full h-12 px-4 border-2 border-border rounded-none bg-background focus:ring-2 focus:ring-primary">
                                         <option value="Tip">Tip</option>
                                         <option value="Article">Article</option>
                                         <option value="Video">Video</option>
                                         <option value="Recipe">Recipe</option>
                                     </select>
                                 </div>
-                                <div>
-                                    <label className="text-xs font-bold uppercase">Description</label>
-                                    <textarea name="description" required rows={4} className="w-full border-2 border-black p-2 rounded-none bg-gray-50 focus:bg-white outline-none"/>
+
+                                <div className="space-y-2">
+                                    <label className="font-bold text-sm uppercase tracking-wide text-foreground">Description</label>
+                                    <textarea name="description" required rows={4} className="w-full p-4 border-2 border-border rounded-none bg-background focus:outline-none focus:ring-2 focus:ring-primary resize-none"/>
                                 </div>
-                                <div>
-                                    <label className="text-xs font-bold uppercase">URL (Optional)</label>
-                                    <input name="url" className="w-full border-2 border-black p-2 rounded-none bg-gray-50"/>
-                                </div>
-                                <Button className="w-full bg-black text-white border-2 border-black rounded-none font-bold hover:bg-primary hover:text-black">
+
+                                <FormInput label="URL (Optional)" name="url" />
+
+                                <Button className="w-full h-12 bg-foreground text-background border-2 border-border rounded-none font-bold hover:bg-primary hover:text-primary-foreground transition-colors shadow-sm">
                                     SAVE RESOURCE
                                 </Button>
                             </form>
                         </div>
                     </div>
 
-                    {/* --- RESOURCE LIST --- */}
+                    {/* --- LIST --- */}
                     <div className="lg:col-span-2 space-y-4">
                         {resources.map((res) => (
-                            <div key={res.id} className="bg-white border-2 border-black p-4 shadow-sm hover:shadow-md transition-all flex justify-between items-start">
+                            <div key={res.id} className="bg-card border-2 border-border p-5 shadow-sm hover:shadow-md transition-all flex justify-between items-start">
                                 <div>
-                                    <div className="flex items-center gap-2 mb-1">
-                                        <span className="bg-primary px-2 py-0.5 text-xs font-bold border-2 border-black">{res.category}</span>
-                                        <span className="text-xs text-gray-500 font-bold uppercase border-2 border-gray-200 px-2">{res.type}</span>
+                                    <div className="flex items-center gap-3 mb-2">
+                                        <span className="bg-primary text-primary-foreground px-2 py-0.5 text-xs font-bold border-2 border-border">{res.category}</span>
+                                        <span className="text-xs text-muted-foreground font-bold uppercase border-2 border-muted px-2 py-0.5">{res.type}</span>
                                     </div>
-                                    <h3 className="font-bold text-lg">{res.title}</h3>
-                                    <p className="text-sm text-gray-600 mt-1">{res.description}</p>
+                                    <h3 className="font-bold text-xl text-foreground leading-tight">{res.title}</h3>
+                                    <p className="text-sm text-muted-foreground mt-2 leading-relaxed max-w-prose">{res.description}</p>
                                 </div>
-                                <div className="flex gap-2">
-                                    {/* EDIT BUTTON */}
+                                <div className="flex gap-2 ml-4">
                                     <Link href={`/admin/resources/${res.id}`}>
-                                        <Button size="icon" className="h-8 w-8 bg-white text-black border-2 border-black rounded-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none">
+                                        <Button size="icon" className="h-9 w-9 bg-background text-foreground border-2 border-border rounded-none shadow-[2px_2px_0px_0px_var(--border)] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none transition-all">
                                             <Edit className="w-4 h-4"/>
                                         </Button>
                                     </Link>
-                                    {/* DELETE BUTTON */}
                                     <form action={deleteResource}>
                                         <input type="hidden" name="id" value={res.id} />
-                                        <Button size="icon" variant="destructive" className="h-8 w-8 border-2 border-black rounded-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none">
+                                        <Button size="icon" variant="destructive" className="h-9 w-9 border-2 border-border rounded-none shadow-[2px_2px_0px_0px_var(--border)] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none transition-all">
                                             <Trash2 className="w-4 h-4"/>
                                         </Button>
                                     </form>
@@ -105,9 +100,9 @@ export default async function AdminResourcesPage() {
                             </div>
                         ))}
                     </div>
-
                 </div>
-            </div>
+            </main>
+            <Footer />
         </div>
     );
 }
