@@ -18,7 +18,7 @@ async function main() {
     // Hash the password for security
     const hashedPassword = await bcrypt.hash('Pray@XL222', 10)
 
-    // Create Admin User
+    // Create Admin User Pass: Pray@XL222
     const adminUser = await prisma.user.create({
         data: {
             email: 'admin@prayangshu.com',
