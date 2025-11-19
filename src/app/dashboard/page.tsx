@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Button } from "@/components/retroui/Button";
 import { Card } from "@/components/retroui/Card";
 import { Badge } from "@/components/retroui/Badge";
@@ -147,7 +148,10 @@ export default async function Dashboard() {
 
                         {/* Smart Tips */}
                         <div>
-                            <h3 className="font-head font-black uppercase text-xl mb-4 border-b-2 border-black pb-2">Smart Tips</h3>
+                            <div className="flex justify-between items-end border-b-2 border-black pb-2 mb-4">
+                                <h3 className="font-head font-black uppercase text-xl">Smart Tips</h3>
+                                <Link href="/resources" className="text-xs font-bold underline decoration-2 hover:text-primary">VIEW ALL</Link>
+                            </div>
                             <div className="space-y-3">
                                 {data.resources.map((res) => (
                                     <Card key={res.id} className="p-3 border-2 border-black rounded-none bg-yellow-50 text-sm">
@@ -162,5 +166,5 @@ export default async function Dashboard() {
                 </div>
             </div>
         </div>
-);
+    );
 }
