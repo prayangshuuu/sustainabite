@@ -3,18 +3,30 @@ import { Button } from "@/components/retroui/Button";
 import { Card } from "@/components/retroui/Card";
 import { Badge } from "@/components/retroui/Badge";
 import { getResources, getResourceCategories } from "@/app/actions/resource-actions";
-import { getUserData } from "@/app/actions/dashboard-actions"; // Reusing to get user name
+import { getUserData } from "@/app/actions/dashboard-actions";
 import { UserNavbar } from "@/components/layout/UserNavbar";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Footer } from "@/components/layout/Footer";
 import { BookOpen, ExternalLink, Filter } from "lucide-react";
 
 export default async function ResourcesPage({
-                                                searchParams,
-                                            }: {
-    searchParams: { cat?: string };
+    searchParams,
+}: {
+    searchParams: { cat?: string | string[] };
 }) {
-    const selectedCategory = searchParams.cat || "All";
+    // The error occurs because `searchParams` is a Promise with Turbopack.
+    // We must `await` it before accessing its properties.
+    const resolvedParams = await searchParams;
+    const cat = resolvedParams.cat;
+
+    const getSingleCategory = (category: string | string[] | undefined): string => {
+        if (Array.isArray(category)) {
+            return category[0] || "All";
+        }
+        return category || "All";
+    };
+
+    const selectedCategory = getSingleCategory(cat);
 
     // Fetch data in parallel
     const [categories, resources, userData] = await Promise.all([
@@ -25,6 +37,10 @@ export default async function ResourcesPage({
 
     if (!userData?.user) return <div>Loading...</div>;
 
+    const isCategorySelected = (category: string) => {
+        return selectedCategory.toLowerCase() === category.toLowerCase();
+    };
+
     return (
         <div className="min-h-screen bg-background font-sans flex flex-col">
             <UserNavbar userName={userData.user.fullName} />
@@ -32,7 +48,6 @@ export default async function ResourcesPage({
             <main className="container mx-auto p-4 md:p-8 flex-1">
                 <PageHeader title="Sustainability Hub" subtitle="Learn how to save food, money, and the planet." />
 
-                {/* --- FILTERS --- */}
                 <div className="mb-8 bg-card border-2 border-border p-4 shadow-md rounded-none">
                     <div className="flex items-center gap-2 mb-3 text-sm font-bold uppercase tracking-wide text-muted-foreground">
                         <Filter className="w-4 h-4"/> Filter by Category
@@ -40,26 +55,25 @@ export default async function ResourcesPage({
                     <div className="flex flex-wrap gap-2">
                         <Link href="/resources">
                             <Button
-                                variant={selectedCategory === "All" ? "default" : "outline"}
-                                className={`rounded-none font-bold border-2 border-border shadow-sm ${selectedCategory === "All" ? "bg-foreground text-background" : "bg-background text-foreground"}`}
+                                variant={isCategorySelected("All") ? "default" : "outline"}
+                                className={`rounded-none font-bold border-2 border-border shadow-sm ${isCategorySelected("All") ? "bg-foreground text-background" : "bg-background text-foreground"}`}
                             >
                                 ALL
                             </Button>
                         </Link>
-                        {categories.map((cat) => (
-                            <Link key={cat} href={`/resources?cat=${cat}`}>
+                        {categories.map((c) => (
+                            <Link key={c} href={`/resources?cat=${encodeURIComponent(c)}`}>
                                 <Button
-                                    variant={selectedCategory === cat ? "default" : "outline"}
-                                    className={`rounded-none font-bold border-2 border-border shadow-sm ${selectedCategory === cat ? "bg-primary text-primary-foreground" : "bg-background text-foreground"}`}
+                                    variant={isCategorySelected(c) ? "default" : "outline"}
+                                    className={`rounded-none font-bold border-2 border-border shadow-sm ${isCategorySelected(c) ? "bg-primary text-primary-foreground" : "bg-background text-foreground"}`}
                                 >
-                                    {cat.toUpperCase()}
+                                    {c.toUpperCase()}
                                 </Button>
                             </Link>
                         ))}
                     </div>
                 </div>
 
-                {/* --- GRID OF RESOURCES --- */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     {resources.map((res) => (
                         <Card key={res.id} className="border-2 border-border shadow-[6px_6px_0px_0px_var(--border)] rounded-none bg-card flex flex-col overflow-hidden transition-all hover:-translate-y-1 hover:shadow-[8px_8px_0px_0px_var(--border)]">
@@ -74,9 +88,9 @@ export default async function ResourcesPage({
                                 <p className="text-sm text-muted-foreground mb-6 flex-1 leading-relaxed">{res.description}</p>
 
                                 <div className="mt-auto pt-4 border-t-2 border-border/50 flex justify-between items-center">
-                            <span className="text-[10px] font-bold bg-primary/20 px-2 py-1 text-primary uppercase tracking-wider border border-primary/30">
-                                {res.category}
-                            </span>
+                                    <span className="text-[10px] font-bold bg-primary/20 px-2 py-1 text-primary uppercase tracking-wider border border-primary/30">
+                                        {res.category}
+                                    </span>
                                     {res.url && res.url !== '#' && (
                                         <a href={res.url} target="_blank" rel="noopener noreferrer" className="text-sm font-bold underline decoration-2 flex items-center hover:text-primary text-foreground">
                                             Read More <ExternalLink className="w-3 h-3 ml-1"/>
