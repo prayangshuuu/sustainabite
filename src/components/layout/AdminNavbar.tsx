@@ -1,5 +1,5 @@
 // src/components/layout/AdminNavbar.tsx
-"use client"; 
+"use client";
 
 import Link from 'next/link';
 import { Button } from '@/components/retroui/Button';

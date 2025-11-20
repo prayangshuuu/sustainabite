@@ -27,13 +27,13 @@ export function AdminNav() {
                     const isActive = pathname.startsWith(item.href) && (item.href !== '/admin' || pathname === '/admin');
                     return (
                         <Link key={item.href} href={item.href}>
-                            <button 
+                            <button
                                 className={`
                                     flex items-center gap-2 px-4 py-2 border-2 border-border rounded-none font-bold text-sm transition-all
-                                    ${isActive 
-                                        ? 'bg-primary text-primary-foreground shadow-sm' 
-                                        : 'bg-background text-foreground hover:bg-muted'
-                                    }
+                                    ${isActive
+                                    ? 'bg-primary text-primary-foreground shadow-sm'
+                                    : 'bg-background text-foreground hover:bg-muted'
+                                }
                                 `}
                             >
                                 {item.icon}
