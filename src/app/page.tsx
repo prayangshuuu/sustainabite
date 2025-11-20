@@ -35,7 +35,7 @@ export default async function Home() {
                 {/* --- HERO SECTION --- */}
                 <section className="container mx-auto px-4 py-24 md:py-32 flex flex-col items-center text-center space-y-8">
                     <Badge className="bg-accent text-accent-foreground border-2 border-border rounded-none px-4 py-1 text-sm font-bold shadow-sm mb-4">
-                        🚀 INNOVATEX HACKATHON 2025 FINALIST
+                        🚀 Team Off By One
                     </Badge>
 
                     <h1 className="text-5xl md:text-7xl lg:text-8xl font-head font-black uppercase leading-[0.9] tracking-tighter">

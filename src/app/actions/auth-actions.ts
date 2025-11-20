@@ -16,7 +16,6 @@ async function createSession(payload: any) {
         .setExpirationTime("1d")
         .sign(SECRET_KEY);
 
-    // THE FIX: `cookies()` is a Promise here and must be awaited.
     const cookieStore = await cookies();
     cookieStore.set("session", token, {
         httpOnly: true,
@@ -32,12 +31,12 @@ export async function registerUser(formData: FormData) {
     const password = formData.get("password") as string;
 
     if (!email || !password || !fullName) {
-        return { error: "All fields are required" };
+        return { success: false, error: "All fields are required" };
     }
 
     const existingUser = await prisma.user.findUnique({ where: { email } });
     if (existingUser) {
-        return { error: "User already exists" };
+        return { success: false, error: "User with this email already exists" };
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
@@ -55,27 +54,25 @@ export async function registerUser(formData: FormData) {
     redirect("/dashboard");
 }
 
-export async function loginUser(formData: FormData) {
+export async function loginUser(formData: FormData): Promise<{ success: boolean; error?: string }> {
     const email = formData.get("email") as string;
     const password = formData.get("password") as string;
 
     const user = await prisma.user.findUnique({ where: { email } });
 
     if (!user || !(await bcrypt.compare(password, user.password))) {
-        throw new Error("Invalid credentials");
+        // **THE FIX**: Return an error object instead of throwing an error
+        return { success: false, error: "Invalid email or password." };
     }
 
     await createSession({ userId: user.id, role: user.role });
 
-    if (user.role === "ADMIN") {
-        redirect("/admin");
-    } else {
-        redirect("/dashboard");
-    }
+    // Redirect must be handled on the client-side after a successful form action
+    // or we can't return a value. For simplicity, we will let the client redirect.
+    return { success: true };
 }
 
 export async function logout() {
-    // THE FIX: `cookies()` is a Promise here and must be awaited.
     const cookieStore = await cookies();
     cookieStore.delete("session");
     redirect("/login");
