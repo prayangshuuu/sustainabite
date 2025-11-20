@@ -2,21 +2,23 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useEffect, useTransition } from "react";
+import { useState, useEffect, useTransition, useRef } from "react";
 import { Button } from "@/components/retroui/Button";
 import { Card } from "@/components/retroui/Card";
 import { Badge } from "@/components/retroui/Badge";
 import { UserNavbar } from "@/components/layout/UserNavbar";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Footer } from "@/components/layout/Footer";
-import { Plus, Upload, Utensils, ArrowRight, Leaf, BarChart, List, Zap, Share2, MapPin, Key, Navigation, CheckCircle, Clock, XCircle } from "lucide-react";
+import { Plus, Upload, Utensils, ArrowRight, Leaf, BarChart, List, Zap, Share2, MapPin, Key, Navigation, CheckCircle, Clock, XCircle, Camera, Loader } from "lucide-react";
 import { logConsumption, addToInventory } from "@/app/actions/dashboard-actions";
 import { confirmReception, releaseClaimByUser } from "@/app/actions/share-actions";
+import { addMultipleToInventory } from "@/app/actions/ocr-actions";
 import { DonateModal } from "@/components/share/DonateModal";
 import { User, InventoryItem, ConsumptionLog, Resource, CommunityPost } from "@prisma/client";
 import dynamic from 'next/dynamic';
 import { toast } from "sonner";
 import { formatDistanceToNowStrict } from 'date-fns';
+import { useOCRProcessor, OCRResult } from "@/components/inventory/OCRProcessor";
 
 const LocationMap = dynamic(() => import('@/components/share/LocationMap').then(mod => mod.LocationMap), {
     ssr: false,
@@ -71,6 +73,9 @@ interface DashboardClientProps {
 export default function DashboardPageClient({ user, stats, inventory, logs, resources, activeClaim, categories }: DashboardClientProps) {
     const [itemToDonate, setItemToDonate] = useState<InventoryItem | null>(null);
     const [isPending, startTransition] = useTransition();
+    const { isProcessing, progress, processImage } = useOCRProcessor();
+    const fileInputRef = useRef<HTMLInputElement>(null);
+    const [detectedItems, setDetectedItems] = useState<OCRResult[]>([]);
 
     const expiryDate = activeClaim ? new Date(new Date(activeClaim.updatedAt).getTime() + 6 * 60 * 60 * 1000) : new Date();
     const timeLeft = useCountdown(expiryDate);
@@ -83,6 +88,29 @@ export default function DashboardPageClient({ user, stats, inventory, logs, reso
             } else {
                 toast.error(errorToast.title, { description: result.error || errorToast.description });
             }
+        });
+    };
+
+    const handleFileScan = async (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+
+        setDetectedItems([]); // Clear previous results
+        toast.info("Scanning receipt...", { description: "This may take a moment." });
+        const results = await processImage(file);
+        if (results.length > 0) {
+            setDetectedItems(results);
+            toast.success("Scan Complete!", { description: `${results.length} items detected for review.` });
+        } else {
+            toast.error("Scan Failed", { description: "Could not detect any known items." });
+        }
+    };
+
+    const handleSaveScannedItems = () => {
+        startTransition(async () => {
+            await addMultipleToInventory(detectedItems);
+            toast.success("Inventory Updated!", { description: `${detectedItems.length} items have been added.` });
+            setDetectedItems([]);
         });
     };
 
@@ -129,8 +157,6 @@ export default function DashboardPageClient({ user, stats, inventory, logs, reso
                                                     <Navigation className="w-4 h-4 mr-2"/> Apple Maps
                                                 </Button>
                                             </Link>
-                                        </div>
-                                        <div className="grid grid-cols-2 gap-4">
                                             <Button
                                                 onClick={() => handleAction(releaseClaimByUser, activeClaim.id, {title: "Claim Released", description: "The item is now available for others."}, {title: "Failed to Release", description: "Could not release the claim."})}
                                                 disabled={isPending}
@@ -166,9 +192,7 @@ export default function DashboardPageClient({ user, stats, inventory, logs, reso
                     <StatCard title="Money Saved" value={`$${stats?.moneySaved.toFixed(2) || '0.00'}`} icon={<BarChart className="w-5 h-5 text-primary-foreground" />} href="/logs" />
                 </div>
 
-                {/* **THE FIX**: New vertical layout structure */}
                 <div className="space-y-12">
-                    {/* Section 1: My Inventory & Quick Add */}
                     <section>
                         <div className="flex justify-between items-end border-b-2 border-border pb-4 mb-6">
                             <h2 className="text-2xl font-head font-black uppercase tracking-tight text-foreground">My Inventory</h2>
@@ -182,7 +206,7 @@ export default function DashboardPageClient({ user, stats, inventory, logs, reso
                             </h4>
                             <form action={addToInventory} className="grid grid-cols-12 gap-3">
                                 <input name="name" placeholder="Item Name" required className="col-span-12 md:col-span-3 border-2 border-border px-3 py-2 rounded-none bg-background focus:outline-none focus:ring-2 focus:ring-primary text-foreground font-bold" />
-                                <select name="category" required className="col-span-6 md:col-span-3 border-2 border-border px-3 py-2 rounded-none bg-background text-foreground font-bold">
+                                <select name="category" required className="col-span-6 md:col-span-2 border-2 border-border px-3 py-2 rounded-none bg-background text-foreground font-bold">
                                     <option value="" disabled>Category</option>
                                     {categories.map(cat => <option key={cat} value={cat}>{cat}</option>)}
                                     <option value="Other">Other</option>
@@ -195,12 +219,37 @@ export default function DashboardPageClient({ user, stats, inventory, logs, reso
                                     <option value="L">L</option>
                                     <option value="ml">ml</option>
                                 </select>
-                                <input name="expiry" type="number" placeholder="Days" required className="col-span-6 md:col-span-1 border-2 border-border px-3 py-2 rounded-none bg-background text-foreground font-bold" />
-                                <Button className="col-span-12 md:col-span-2 bg-foreground text-background border-2 border-border rounded-none font-bold hover:bg-primary hover:text-primary-foreground transition-colors uppercase tracking-wider shadow-sm">
+                                <input name="expiry" type="number" placeholder="Days" required className="col-span-6 md:col-span-2 border-2 border-border px-3 py-2 rounded-none bg-background text-foreground font-bold" />
+                                <Button type="button" variant="outline" className="col-span-6 md:col-span-1 border-2 border-border" onClick={() => fileInputRef.current?.click()}>
+                                    <Camera className="w-5 h-5" />
+                                </Button>
+                                <input type="file" ref={fileInputRef} onChange={handleFileScan} className="hidden" accept="image/*" />
+                                <Button type="submit" className="col-span-6 md:col-span-1 bg-foreground text-background border-2 border-border rounded-none font-bold hover:bg-primary hover:text-primary-foreground transition-colors uppercase tracking-wider shadow-sm">
                                     ADD
                                 </Button>
                             </form>
+                            {isProcessing && <div className="w-full bg-muted/20 border-2 border-border mt-3"><div className="bg-primary h-2" style={{ width: `${progress}%` }}></div></div>}
                         </Card>
+
+                        {detectedItems.length > 0 && (
+                            <Card className="border-2 border-border p-6 bg-card rounded-none shadow-md mt-6">
+                                <h4 className="font-bold mb-4 flex items-center gap-2 uppercase tracking-wide text-sm text-foreground">Detected Items - Review & Add</h4>
+                                <div className="space-y-2">
+                                    {detectedItems.map((item, index) => (
+                                        <div key={index} className="flex items-center gap-2 text-sm">
+                                            <span className="font-bold flex-1">{item.name}</span>
+                                            <span className="text-muted-foreground">{item.category}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                                <div className="flex justify-end mt-4">
+                                    <Button onClick={handleSaveScannedItems} disabled={isPending} className="border-2 border-border rounded-none font-bold bg-primary text-primary-foreground shadow-md">
+                                        {isPending ? <Loader className="w-5 h-5 animate-spin" /> : `Add ${detectedItems.length} Items`}
+                                    </Button>
+                                </div>
+                            </Card>
+                        )}
+
                         <div className="space-y-3 mt-6">
                             {inventory.map((item) => (
                                 <div key={item.id} className="group flex items-center justify-between border-2 border-border p-4 bg-card shadow-sm hover:shadow-md transition-all hover:-translate-y-1">
@@ -241,7 +290,6 @@ export default function DashboardPageClient({ user, stats, inventory, logs, reso
                         </div>
                     </section>
 
-                    {/* Section 2: Sidebar Content */}
                     <section>
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                             <Card className="border-2 border-border p-8 bg-secondary rounded-none shadow-lg text-secondary-foreground">
