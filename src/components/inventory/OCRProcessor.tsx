@@ -12,6 +12,7 @@ export interface OCRResult {
     expiry: number;
     quantity: number;
     confidence: number;
+    isMatch: boolean;
 }
 
 type MasterFoodItem = {
@@ -25,7 +26,6 @@ export const useOCRProcessor = () => {
     const [progress, setProgress] = useState(0);
     const [masterFoodList, setMasterFoodList] = useState<MasterFoodItem[]>([]);
 
-    // Pre-fetch the master food list on component mount
     useEffect(() => {
         const fetchList = async () => {
             const list = await getMasterFoodList();
@@ -53,30 +53,51 @@ export const useOCRProcessor = () => {
         const { data: { text } } = await worker.recognize(imageFile);
         await worker.terminate();
 
-        const lines = text.split('\n').filter(line => line.trim() !== "");
+        const lines = text.split('\n').filter(line => line.trim() !== "" && line.length > 2);
         const foodNames = masterFoodList.map(f => f.name);
 
-        const results: OCRResult[] = lines.map(line => {
+        const initialResults: OCRResult[] = lines.map(line => {
             const cleanedLine = line.replace(/[^a-zA-Z\s]/g, '').trim();
             if (!cleanedLine) return null;
 
-            const { bestMatch, bestMatchIndex } = findBestMatch(cleanedLine, foodNames);
+            const { bestMatch, bestMatchIndex } = findBestMatch(cleanedLine.toLowerCase(), foodNames.map(n => n.toLowerCase()));
 
-            if (bestMatch.rating > 0.3) { // Confidence threshold
+            if (bestMatch.rating > 0.5) {
                 const matchedFood = masterFoodList[bestMatchIndex];
                 return {
                     name: matchedFood.name,
                     category: matchedFood.category,
                     expiry: matchedFood.typicalExpiry,
-                    quantity: 1, // Default quantity
+                    quantity: 1,
                     confidence: bestMatch.rating,
+                    isMatch: true,
+                };
+            } else {
+                return {
+                    name: cleanedLine,
+                    category: 'Other',
+                    expiry: 7,
+                    quantity: 1,
+                    confidence: 0,
+                    isMatch: false,
                 };
             }
-            return null;
         }).filter((item): item is OCRResult => item !== null);
+
+        // **THE FIX**: Group and merge duplicate items
+        const mergedResults = new Map<string, OCRResult>();
+        initialResults.forEach(item => {
+            const key = item.name.toLowerCase();
+            if (mergedResults.has(key)) {
+                const existing = mergedResults.get(key)!;
+                existing.quantity += 1;
+            } else {
+                mergedResults.set(key, { ...item });
+            }
+        });
         
         setIsProcessing(false);
-        return results;
+        return Array.from(mergedResults.values());
 
     }, [masterFoodList]);
 

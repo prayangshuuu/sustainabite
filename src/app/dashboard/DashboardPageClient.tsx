@@ -9,23 +9,58 @@ import { Badge } from "@/components/retroui/Badge";
 import { UserNavbar } from "@/components/layout/UserNavbar";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Footer } from "@/components/layout/Footer";
-import { Plus, Upload, Utensils, ArrowRight, Leaf, BarChart, List, Zap, Share2, MapPin, Key, Navigation, CheckCircle, Clock, XCircle, Camera, Loader } from "lucide-react";
+import {
+    Plus,
+    Upload,
+    Utensils,
+    ArrowRight,
+    Leaf,
+    BarChart,
+    List,
+    Zap,
+    Share2,
+    MapPin,
+    Key,
+    Navigation,
+    CheckCircle,
+    Clock,
+    XCircle,
+    Camera,
+    Loader,
+} from "lucide-react";
 import { logConsumption, addToInventory } from "@/app/actions/dashboard-actions";
 import { confirmReception, releaseClaimByUser } from "@/app/actions/share-actions";
 import { addMultipleToInventory } from "@/app/actions/ocr-actions";
 import { DonateModal } from "@/components/share/DonateModal";
 import { User, InventoryItem, ConsumptionLog, Resource, CommunityPost } from "@prisma/client";
-import dynamic from 'next/dynamic';
+import dynamic from "next/dynamic";
 import { toast } from "sonner";
-import { formatDistanceToNowStrict } from 'date-fns';
+import { formatDistanceToNowStrict } from "date-fns";
 import { useOCRProcessor, OCRResult } from "@/components/inventory/OCRProcessor";
 
-const LocationMap = dynamic(() => import('@/components/share/LocationMap').then(mod => mod.LocationMap), {
-    ssr: false,
-    loading: () => <div className="h-full w-full bg-muted/20 flex items-center justify-center"><p>Loading map...</p></div>
-});
+const LocationMap = dynamic(
+    () => import("@/components/share/LocationMap").then((mod) => mod.LocationMap),
+    {
+        ssr: false,
+        loading: () => (
+            <div className="h-full w-full bg-muted/20 flex items-center justify-center">
+                <p>Loading map...</p>
+            </div>
+        ),
+    }
+);
 
-const StatCard = ({ title, value, icon, href }: { title: string, value: string | number, icon: React.ReactNode, href: string }) => (
+const StatCard = ({
+                      title,
+                      value,
+                      icon,
+                      href,
+                  }: {
+    title: string;
+    value: string | number;
+    icon: React.ReactNode;
+    href: string;
+}) => (
     <Link href={href} className="block group">
         <Card className="border-2 border-border shadow-lg rounded-none bg-card p-6 flex flex-col justify-between h-full transition-all group-hover:-translate-y-1 group-hover:shadow-xl">
             <div className="flex justify-between items-start">
@@ -50,10 +85,20 @@ const useCountdown = (expiryDate: Date) => {
                 clearInterval(interval);
                 return;
             }
-            const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-            const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+            const hours = Math.floor(
+                (distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)
+            );
+            const minutes = Math.floor(
+                (distance % (1000 * 60 * 60)) / (1000 * 60)
+            );
             const seconds = Math.floor((distance % (1000 * 60)) / 1000);
-            setTimeLeft(`${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`);
+            setTimeLeft(
+                `${hours.toString().padStart(2, "0")}:${minutes
+                    .toString()
+                    .padStart(2, "0")}:${seconds
+                    .toString()
+                    .padStart(2, "0")}`
+            );
         }, 1000);
         return () => clearInterval(interval);
     }, [expiryDate]);
@@ -70,23 +115,43 @@ interface DashboardClientProps {
     categories: string[];
 }
 
-export default function DashboardPageClient({ user, stats, inventory, logs, resources, activeClaim, categories }: DashboardClientProps) {
+export default function DashboardPageClient({
+                                                user,
+                                                stats,
+                                                inventory,
+                                                logs,
+                                                resources,
+                                                activeClaim,
+                                                categories,
+                                            }: DashboardClientProps) {
     const [itemToDonate, setItemToDonate] = useState<InventoryItem | null>(null);
     const [isPending, startTransition] = useTransition();
     const { isProcessing, progress, processImage } = useOCRProcessor();
     const fileInputRef = useRef<HTMLInputElement>(null);
-    const [detectedItems, setDetectedItems] = useState<OCRResult[]>([]);
+    const [detectedItems, setDetectedItems] = useState<(OCRResult & { isSelected?: boolean })[]>([]);
+    const [quickAddCategory, setQuickAddCategory] = useState("Other");
 
-    const expiryDate = activeClaim ? new Date(new Date(activeClaim.updatedAt).getTime() + 6 * 60 * 60 * 1000) : new Date();
+    const expiryDate = activeClaim
+        ? new Date(new Date(activeClaim.updatedAt).getTime() + 6 * 60 * 60 * 1000)
+        : new Date();
     const timeLeft = useCountdown(expiryDate);
 
-    const handleAction = (action: (id: string) => Promise<any>, id: string, successToast: any, errorToast: any) => {
+    const handleAction = (
+        action: (id: string) => Promise<any>,
+        id: string,
+        successToast: any,
+        errorToast: any
+    ) => {
         startTransition(async () => {
             const result = await action(id);
             if (result.success) {
-                toast.success(successToast.title, { description: successToast.description });
+                toast.success(successToast.title, {
+                    description: successToast.description,
+                });
             } else {
-                toast.error(errorToast.title, { description: result.error || errorToast.description });
+                toast.error(errorToast.title, {
+                    description: result.error || errorToast.description,
+                });
             }
         });
     };
@@ -95,32 +160,61 @@ export default function DashboardPageClient({ user, stats, inventory, logs, reso
         const file = event.target.files?.[0];
         if (!file) return;
 
-        setDetectedItems([]); // Clear previous results
+        setDetectedItems([]);
         toast.info("Scanning receipt...", { description: "This may take a moment." });
         const results = await processImage(file);
         if (results.length > 0) {
-            setDetectedItems(results);
-            toast.success("Scan Complete!", { description: `${results.length} items detected for review.` });
+            setDetectedItems(
+                results.map((item) => ({ ...item, isSelected: true }))
+            );
+            toast.success("Scan Complete!", {
+                description: `${results.length} items detected for review.`,
+            });
         } else {
-            toast.error("Scan Failed", { description: "Could not detect any known items." });
+            toast.error("Scan Failed", {
+                description: "Could not detect any known items.",
+            });
         }
     };
 
     const handleSaveScannedItems = () => {
         startTransition(async () => {
-            await addMultipleToInventory(detectedItems);
-            toast.success("Inventory Updated!", { description: `${detectedItems.length} items have been added.` });
+            const itemsToSave = detectedItems
+                .filter((item) => item.isSelected)
+                .map((item) => ({
+                    name: item.name,
+                    category: item.category,
+                    quantity: Number(item.quantity),
+                    expiry: Number(item.expiry),
+                    unit: "pcs",
+                }));
+
+            if (itemsToSave.length === 0) {
+                toast.error("No items selected");
+                return;
+            }
+            await addMultipleToInventory(itemsToSave);
+            toast.success("Inventory Updated!", {
+                description: `${itemsToSave.length} items have been added.`,
+            });
             setDetectedItems([]);
         });
     };
 
+    const isOther = quickAddCategory === "Other";
+
     return (
         <div className="min-h-screen bg-background font-sans flex flex-col">
-            {itemToDonate && <DonateModal item={itemToDonate} onClose={() => setItemToDonate(null)} />}
+            {itemToDonate && (
+                <DonateModal item={itemToDonate} onClose={() => setItemToDonate(null)} />
+            )}
             <UserNavbar userName={user.fullName} />
 
             <main className="container mx-auto p-4 md:p-8 flex-1">
-                <PageHeader title={`Welcome, ${user.fullName.split(' ')[0]}!`} subtitle="This is your command center for fighting food waste." />
+                <PageHeader
+                    title={`Welcome, ${user.fullName.split(" ")[0]}!`}
+                    subtitle="This is your command center for fighting food waste."
+                />
 
                 {activeClaim && (
                     <div className="mb-12">
@@ -136,49 +230,112 @@ export default function DashboardPageClient({ user, stats, inventory, logs, reso
                         <Card className="border-2 border-border shadow-xl rounded-none bg-card p-0 overflow-hidden">
                             <div className="grid grid-cols-1 lg:grid-cols-2">
                                 <div className="p-6 space-y-4">
-                                    <h3 className="font-head font-bold text-2xl text-foreground">{activeClaim.title}</h3>
+                                    <h3 className="font-head font-bold text-2xl text-foreground">
+                                        {activeClaim.title}
+                                    </h3>
                                     <div>
-                                        <h4 className="font-bold text-sm uppercase flex items-center gap-2"><MapPin className="w-4 h-4 text-primary"/> Pickup Location</h4>
-                                        <p className="text-muted-foreground">{activeClaim.addressText}</p>
+                                        <h4 className="font-bold text-sm uppercase flex items-center gap-2">
+                                            <MapPin className="w-4 h-4 text-primary" /> Pickup
+                                            Location
+                                        </h4>
+                                        <p className="text-muted-foreground">
+                                            {activeClaim.addressText}
+                                        </p>
                                     </div>
                                     <div>
-                                        <h4 className="font-bold text-sm uppercase flex items-center gap-2"><Key className="w-4 h-4 text-primary"/> Secret Pickup Note</h4>
-                                        <p className="text-muted-foreground bg-muted/20 border-2 border-dashed border-muted p-4 rounded-none">{activeClaim.pickupNote}</p>
+                                        <h4 className="font-bold text-sm uppercase flex items-center gap-2">
+                                            <Key className="w-4 h-4 text-primary" /> Secret Pickup
+                                            Note
+                                        </h4>
+                                        <p className="text-muted-foreground bg-muted/20 border-2 border-dashed border-muted p-4 rounded-none">
+                                            {activeClaim.pickupNote}
+                                        </p>
                                     </div>
                                     <div className="pt-4 space-y-3">
                                         <div className="grid grid-cols-2 gap-4">
-                                            <Link href={`https://www.google.com/maps/dir/?api=1&destination=${activeClaim.latitude},${activeClaim.longitude}`} target="_blank" rel="noopener noreferrer" className="block">
+                                            <Link
+                                                href={`https://www.google.com/maps/dir/?api=1&destination=${activeClaim.latitude},${activeClaim.longitude}`}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="block"
+                                            >
                                                 <Button className="w-full h-14 border-2 border-border rounded-none font-bold shadow-md">
-                                                    <Navigation className="w-4 h-4 mr-2"/> Google Maps
+                                                    <Navigation className="w-4 h-4 mr-2" /> Google
+                                                    Maps
                                                 </Button>
                                             </Link>
-                                            <Link href={`http://maps.apple.com/?daddr=${activeClaim.latitude},${activeClaim.longitude}`} target="_blank" rel="noopener noreferrer" className="block">
-                                                <Button variant="secondary" className="w-full h-14 border-2 border-border rounded-none font-bold shadow-md">
-                                                    <Navigation className="w-4 h-4 mr-2"/> Apple Maps
+                                            <Link
+                                                href={`http://maps.apple.com/?daddr=${activeClaim.latitude},${activeClaim.longitude}`}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="block"
+                                            >
+                                                <Button
+                                                    variant="secondary"
+                                                    className="w-full h-14 border-2 border-border rounded-none font-bold shadow-md"
+                                                >
+                                                    <Navigation className="w-4 h-4 mr-2" /> Apple
+                                                    Maps
                                                 </Button>
                                             </Link>
+                                        </div>
+                                        <div className="grid grid-cols-2 gap-4">
                                             <Button
-                                                onClick={() => handleAction(releaseClaimByUser, activeClaim.id, {title: "Claim Released", description: "The item is now available for others."}, {title: "Failed to Release", description: "Could not release the claim."})}
+                                                onClick={() =>
+                                                    handleAction(
+                                                        releaseClaimByUser,
+                                                        activeClaim.id,
+                                                        {
+                                                            title: "Claim Released",
+                                                            description:
+                                                                "The item is now available for others.",
+                                                        },
+                                                        {
+                                                            title: "Failed to Release",
+                                                            description:
+                                                                "Could not release the claim.",
+                                                        }
+                                                    )
+                                                }
                                                 disabled={isPending}
                                                 variant="destructive"
                                                 className="w-full h-14 border-2 border-border rounded-none font-bold shadow-lg text-lg"
                                             >
-                                                <XCircle className="w-5 h-5 mr-2"/>
+                                                <XCircle className="w-5 h-5 mr-2" />
                                                 Release
                                             </Button>
                                             <Button
-                                                onClick={() => handleAction(confirmReception, activeClaim.id, {title: "Item Received!", description: "The item has been added to your inventory."}, {title: "Failed to Confirm", description: "Could not confirm reception."})}
+                                                onClick={() =>
+                                                    handleAction(
+                                                        confirmReception,
+                                                        activeClaim.id,
+                                                        {
+                                                            title: "Item Received!",
+                                                            description:
+                                                                "The item has been added to your inventory.",
+                                                        },
+                                                        {
+                                                            title: "Failed to Confirm",
+                                                            description:
+                                                                "Could not confirm reception.",
+                                                        }
+                                                    )
+                                                }
                                                 disabled={isPending}
                                                 className="w-full h-14 border-2 border-border rounded-none font-bold bg-primary text-primary-foreground shadow-lg text-lg"
                                             >
-                                                <CheckCircle className="w-5 h-5 mr-2"/>
+                                                <CheckCircle className="w-5 h-5 mr-2" />
                                                 Received
                                             </Button>
                                         </div>
                                     </div>
                                 </div>
                                 <div className="min-h-[250px] lg:min-h-0">
-                                    <LocationMap lat={activeClaim.latitude} lng={activeClaim.longitude} popupText={activeClaim.title} />
+                                    <LocationMap
+                                        lat={activeClaim.latitude}
+                                        lng={activeClaim.longitude}
+                                        popupText={activeClaim.title}
+                                    />
                                 </div>
                             </div>
                         </Card>
@@ -186,65 +343,198 @@ export default function DashboardPageClient({ user, stats, inventory, logs, reso
                 )}
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
-                    <StatCard title="Items in Inventory" value={stats?.inventoryCount || 0} icon={<List className="w-5 h-5 text-primary-foreground" />} href="/inventory" />
-                    <StatCard title="Expiring Soon" value={stats?.expiringSoonCount || 0} icon={<Zap className="w-5 h-5 text-primary-foreground" />} href="/inventory?filter=expiring" />
-                    <StatCard title="Items Consumed" value={stats?.consumedCount || 0} icon={<BarChart className="w-5 h-5 text-primary-foreground" />} href="/logs" />
-                    <StatCard title="Money Saved" value={`$${stats?.moneySaved.toFixed(2) || '0.00'}`} icon={<BarChart className="w-5 h-5 text-primary-foreground" />} href="/logs" />
+                    <StatCard
+                        title="Items in Inventory"
+                        value={stats?.inventoryCount || 0}
+                        icon={<List className="w-5 h-5 text-primary-foreground" />}
+                        href="/inventory"
+                    />
+                    <StatCard
+                        title="Expiring Soon"
+                        value={stats?.expiringSoonCount || 0}
+                        icon={<Zap className="w-5 h-5 text-primary-foreground" />}
+                        href="/inventory?filter=expiring"
+                    />
+                    <StatCard
+                        title="Items Consumed"
+                        value={stats?.consumedCount || 0}
+                        icon={<BarChart className="w-5 h-5 text-primary-foreground" />}
+                        href="/logs"
+                    />
+                    <StatCard
+                        title="Money Saved"
+                        value={`$${stats?.moneySaved.toFixed(2) || "0.00"}`}
+                        icon={<BarChart className="w-5 h-5 text-primary-foreground" />}
+                        href="/logs"
+                    />
                 </div>
 
                 <div className="space-y-12">
                     <section>
                         <div className="flex justify-between items-end border-b-2 border-border pb-4 mb-6">
-                            <h2 className="text-2xl font-head font-black uppercase tracking-tight text-foreground">My Inventory</h2>
+                            <h2 className="text-2xl font-head font-black uppercase tracking-tight text-foreground">
+                                My Inventory
+                            </h2>
                             <Badge className="bg-primary text-primary-foreground border-2 border-border rounded-none px-3 py-1 text-sm font-bold shadow-sm">
                                 {inventory.length} Items
                             </Badge>
                         </div>
                         <Card className="border-2 border-border p-6 bg-card rounded-none shadow-md">
                             <h4 className="font-bold mb-4 flex items-center gap-2 uppercase tracking-wide text-sm text-foreground">
-                                <Plus className="w-4 h-4"/> Quick Add Item
+                                <Plus className="w-4 h-4" /> Quick Add Item
                             </h4>
-                            <form action={addToInventory} className="grid grid-cols-12 gap-3">
-                                <input name="name" placeholder="Item Name" required className="col-span-12 md:col-span-3 border-2 border-border px-3 py-2 rounded-none bg-background focus:outline-none focus:ring-2 focus:ring-primary text-foreground font-bold" />
-                                <select name="category" required className="col-span-6 md:col-span-2 border-2 border-border px-3 py-2 rounded-none bg-background text-foreground font-bold">
-                                    <option value="" disabled>Category</option>
-                                    {categories.map(cat => <option key={cat} value={cat}>{cat}</option>)}
+                            <form
+                                action={addToInventory}
+                                className="grid grid-cols-12 gap-3"
+                            >
+                                <input
+                                    name="name"
+                                    placeholder="Item Name"
+                                    required
+                                    className="col-span-12 md:col-span-3 border-2 border-border px-3 py-2 rounded-none bg-background focus:outline-none focus:ring-2 focus:ring-primary text-foreground font-bold"
+                                />
+                                <select
+                                    name="category"
+                                    required
+                                    className={`col-span-6 ${
+                                        isOther ? "md:col-span-2" : "md:col-span-3"
+                                    } border-2 border-border px-3 py-2 rounded-none bg-background text-foreground font-bold`}
+                                    value={quickAddCategory}
+                                    onChange={(e) => setQuickAddCategory(e.target.value)}
+                                >
+                                    {categories.map((cat) => (
+                                        <option key={cat} value={cat}>
+                                            {cat}
+                                        </option>
+                                    ))}
                                     <option value="Other">Other</option>
                                 </select>
-                                <input name="quantity" type="number" placeholder="Qty" required className="col-span-6 md:col-span-1 border-2 border-border px-3 py-2 rounded-none bg-background text-foreground font-bold" />
-                                <select name="unit" className="col-span-6 md:col-span-2 border-2 border-border px-3 py-2 rounded-none bg-background text-foreground font-bold">
+                                {isOther && (
+                                    <input
+                                        name="customCategory"
+                                        placeholder="Custom Category"
+                                        required
+                                        className={`col-span-6 ${
+                                            isOther ? "md:col-span-2" : "md:col-span-3"
+                                        } border-2 border-yellow-500 px-3 py-2 rounded-none bg-background focus:outline-none focus:ring-2 focus:ring-primary text-foreground font-bold`}
+                                    />
+                                )}
+                                <input
+                                    name="quantity"
+                                    type="number"
+                                    placeholder="Qty"
+                                    required
+                                    className="col-span-6 md:col-span-1 border-2 border-border px-3 py-2 rounded-none bg-background text-foreground font-bold"
+                                    defaultValue={1}
+                                />
+                                <select
+                                    name="unit"
+                                    className={`col-span-6 ${
+                                        isOther ? "md:col-span-1" : "md:col-span-2"
+                                    } border-2 border-border px-3 py-2 rounded-none bg-background text-foreground font-bold`}
+                                >
                                     <option value="pcs">pcs</option>
                                     <option value="kg">kg</option>
                                     <option value="g">g</option>
                                     <option value="L">L</option>
                                     <option value="ml">ml</option>
                                 </select>
-                                <input name="expiry" type="number" placeholder="Days" required className="col-span-6 md:col-span-2 border-2 border-border px-3 py-2 rounded-none bg-background text-foreground font-bold" />
-                                <Button type="button" variant="outline" className="col-span-6 md:col-span-1 border-2 border-border" onClick={() => fileInputRef.current?.click()}>
+                                <input
+                                    name="expiry"
+                                    type="number"
+                                    placeholder="Days"
+                                    required
+                                    className="col-span-6 md:col-span-1 border-2 border-border px-3 py-2 rounded-none bg-background text-foreground font-bold"
+                                    defaultValue={7}
+                                />
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    className="col-span-6 md:col-span-1 border-2 border-border"
+                                    onClick={() => fileInputRef.current?.click()}
+                                >
                                     <Camera className="w-5 h-5" />
                                 </Button>
-                                <input type="file" ref={fileInputRef} onChange={handleFileScan} className="hidden" accept="image/*" />
-                                <Button type="submit" className="col-span-6 md:col-span-1 bg-foreground text-background border-2 border-border rounded-none font-bold hover:bg-primary hover:text-primary-foreground transition-colors uppercase tracking-wider shadow-sm">
+                                <input
+                                    type="file"
+                                    ref={fileInputRef}
+                                    onChange={handleFileScan}
+                                    className="hidden"
+                                    accept="image/*"
+                                />
+                                <Button
+                                    type="submit"
+                                    className="col-span-6 md:col-span-1 bg-foreground text-background border-2 border-border rounded-none font-bold hover:bg-primary hover:text-primary-foreground transition-colors uppercase tracking-wider shadow-sm"
+                                >
                                     ADD
                                 </Button>
                             </form>
-                            {isProcessing && <div className="w-full bg-muted/20 border-2 border-border mt-3"><div className="bg-primary h-2" style={{ width: `${progress}%` }}></div></div>}
+                            {isProcessing && (
+                                <div className="w-full bg-muted/20 border-2 border-border mt-3">
+                                    <div
+                                        className="bg-primary h-2"
+                                        style={{ width: `${progress}%` }}
+                                    ></div>
+                                </div>
+                            )}
                         </Card>
 
                         {detectedItems.length > 0 && (
                             <Card className="border-2 border-border p-6 bg-card rounded-none shadow-md mt-6">
-                                <h4 className="font-bold mb-4 flex items-center gap-2 uppercase tracking-wide text-sm text-foreground">Detected Items - Review & Add</h4>
+                                <h4 className="font-bold mb-4 flex items-center gap-2 uppercase tracking-wide text-sm text-foreground">
+                                    Detected Items - Review & Add
+                                </h4>
                                 <div className="space-y-2">
                                     {detectedItems.map((item, index) => (
-                                        <div key={index} className="flex items-center gap-2 text-sm">
-                                            <span className="font-bold flex-1">{item.name}</span>
-                                            <span className="text-muted-foreground">{item.category}</span>
+                                        <div
+                                            key={index}
+                                            className="flex items-center gap-2 text-sm p-2 rounded-none"
+                                            style={{
+                                                backgroundColor: item.isMatch
+                                                    ? "var(--accent)"
+                                                    : "transparent",
+                                            }}
+                                        >
+                                            <input
+                                                type="checkbox"
+                                                checked={!!item.isSelected}
+                                                onChange={(e) => {
+                                                    const newItems = [...detectedItems];
+                                                    newItems[index].isSelected =
+                                                        e.target.checked;
+                                                    setDetectedItems(newItems);
+                                                }}
+                                            />
+                                            <input
+                                                value={item.name}
+                                                onChange={(e) => {
+                                                    const newItems = [...detectedItems];
+                                                    newItems[index].name = e.target.value;
+                                                    setDetectedItems(newItems);
+                                                }}
+                                                className={`flex-1 bg-transparent p-1 border-2 rounded-none ${
+                                                    item.isMatch
+                                                        ? "border-transparent"
+                                                        : "border-dashed border-yellow-500"
+                                                }`}
+                                            />
+                                            <span className="text-muted-foreground w-24">
+                                                {item.category}
+                                            </span>
                                         </div>
                                     ))}
                                 </div>
                                 <div className="flex justify-end mt-4">
-                                    <Button onClick={handleSaveScannedItems} disabled={isPending} className="border-2 border-border rounded-none font-bold bg-primary text-primary-foreground shadow-md">
-                                        {isPending ? <Loader className="w-5 h-5 animate-spin" /> : `Add ${detectedItems.length} Items`}
+                                    <Button
+                                        onClick={handleSaveScannedItems}
+                                        disabled={isPending}
+                                        className="border-2 border-border rounded-none font-bold bg-primary text-primary-foreground shadow-md"
+                                    >
+                                        {isPending ? (
+                                            <Loader className="w-5 h-5 animate-spin" />
+                                        ) : (
+                                            "Add Selected Items"
+                                        )}
                                     </Button>
                                 </div>
                             </Card>
@@ -252,31 +542,75 @@ export default function DashboardPageClient({ user, stats, inventory, logs, reso
 
                         <div className="space-y-3 mt-6">
                             {inventory.map((item) => (
-                                <div key={item.id} className="group flex items-center justify-between border-2 border-border p-4 bg-card shadow-sm hover:shadow-md transition-all hover:-translate-y-1">
+                                <div
+                                    key={item.id}
+                                    className="group flex items-center justify-between border-2 border-border p-4 bg-card shadow-sm hover:shadow-md transition-all hover:-translate-y-1"
+                                >
                                     <div className="flex items-center gap-4">
                                         <div className="w-12 h-12 bg-muted/20 border-2 border-border flex items-center justify-center font-head font-bold text-xl text-foreground group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
                                             {item.name.charAt(0)}
                                         </div>
                                         <div>
-                                            <h4 className="font-bold text-lg leading-none uppercase text-foreground">{item.name}</h4>
+                                            <h4 className="font-bold text-lg leading-none uppercase text-foreground">
+                                                {item.name}
+                                            </h4>
                                             <div className="flex gap-2 mt-1">
-                                                <span className="text-xs font-bold bg-muted/30 px-1 border border-border text-muted-foreground">{item.category}</span>
-                                                <span className="text-xs font-bold text-muted-foreground">Exp: {new Date(item.expiryDate).toLocaleDateString()}</span>
+                                                <span className="text-xs font-bold bg-muted/30 px-1 border border-border text-muted-foreground">
+                                                    {item.category}
+                                                </span>
+                                                <span className="text-xs font-bold text-muted-foreground">
+                                                    Exp:{" "}
+                                                    {new Date(
+                                                        item.expiryDate
+                                                    ).toLocaleDateString()}
+                                                </span>
                                             </div>
                                         </div>
                                     </div>
                                     <div className="flex items-center gap-2">
-                                        <span className="font-head font-bold text-2xl text-foreground hidden sm:inline">{item.quantity} <span className="text-sm font-sans font-normal text-muted-foreground">{item.unit}</span></span>
+                                        <span className="font-head font-bold text-2xl text-foreground hidden sm:inline">
+                                            {item.quantity}{" "}
+                                            <span className="text-sm font-sans font-normal text-muted-foreground">
+                                                {item.unit}
+                                            </span>
+                                        </span>
                                         <form action={logConsumption}>
-                                            <input type="hidden" name="itemId" value={item.id} />
-                                            <input type="hidden" name="itemName" value={item.name} />
-                                            <input type="hidden" name="category" value={item.category} />
-                                            <input type="hidden" name="quantity" value="1" />
-                                            <Button size="icon" variant="outline" className="border-2 border-border rounded-none h-10 w-10 hover:bg-primary hover:text-primary-foreground transition-colors" title="Consume 1">
+                                            <input
+                                                type="hidden"
+                                                name="itemId"
+                                                value={item.id}
+                                            />
+                                            <input
+                                                type="hidden"
+                                                name="itemName"
+                                                value={item.name}
+                                            />
+                                            <input
+                                                type="hidden"
+                                                name="category"
+                                                value={item.category}
+                                            />
+                                            <input
+                                                type="hidden"
+                                                name="quantity"
+                                                value="1"
+                                            />
+                                            <Button
+                                                size="icon"
+                                                variant="outline"
+                                                className="border-2 border-border rounded-none h-10 w-10 hover:bg-primary hover:text-primary-foreground transition-colors"
+                                                title="Consume 1"
+                                            >
                                                 <Utensils className="w-5 h-5" />
                                             </Button>
                                         </form>
-                                        <Button onClick={() => setItemToDonate(item)} size="icon" variant="outline" className="border-2 border-border rounded-none h-10 w-10 hover:bg-primary hover:text-primary-foreground transition-colors" title="Share Item">
+                                        <Button
+                                            onClick={() => setItemToDonate(item)}
+                                            size="icon"
+                                            variant="outline"
+                                            className="border-2 border-border rounded-none h-10 w-10 hover:bg-primary hover:text-primary-foreground transition-colors"
+                                            title="Share Item"
+                                        >
                                             <Share2 className="w-5 h-5" />
                                         </Button>
                                     </div>
@@ -293,37 +627,69 @@ export default function DashboardPageClient({ user, stats, inventory, logs, reso
                     <section>
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                             <Card className="border-2 border-border p-8 bg-secondary rounded-none shadow-lg text-secondary-foreground">
-                                <h3 className="font-head font-black uppercase mb-2 text-xl">Receipt Scanner</h3>
-                                <p className="text-sm font-medium mb-6 text-secondary-foreground/80">Auto-import items from your grocery receipts using AI.</p>
+                                <h3 className="font-head font-black uppercase mb-2 text-xl">
+                                    Receipt Scanner
+                                </h3>
+                                <p className="text-sm font-medium mb-6 text-secondary-foreground/80">
+                                    Go to the dedicated scanner page for multi-item review.
+                                </p>
                                 <Link href="/scanner">
                                     <Button className="w-full h-12 border-2 border-secondary-foreground bg-background text-foreground font-bold rounded-none hover:bg-primary hover:text-primary-foreground shadow-sm transition-all">
-                                        <Upload className="mr-2 w-4 h-4"/> Launch Scanner
+                                        <Upload className="mr-2 w-4 h-4" /> Launch Scanner
                                     </Button>
                                 </Link>
                             </Card>
                             <div className="border-2 border-border bg-card p-6 shadow-md rounded-none">
-                                <h3 className="font-head font-black uppercase text-lg mb-4 border-b-2 border-border pb-2 text-foreground">Recent Logs</h3>
+                                <h3 className="font-head font-black uppercase text-lg mb-4 border-b-2 border-border pb-2 text-foreground">
+                                    Recent Logs
+                                </h3>
                                 <ul className="space-y-3">
                                     {logs.map((log) => (
-                                        <li key={log.id} className="text-sm flex justify-between items-center">
-                                            <span className="font-bold truncate text-foreground">{log.itemName}</span>
-                                            <span className="text-xs font-mono bg-muted/20 px-1 border border-border text-muted-foreground">-{log.quantity}</span>
+                                        <li
+                                            key={log.id}
+                                            className="text-sm flex justify-between items-center"
+                                        >
+                                            <span className="font-bold truncate text-foreground">
+                                                {log.itemName}
+                                            </span>
+                                            <span className="text-xs font-mono bg-muted/20 px-1 border border-border text-muted-foreground">
+                                                -{log.quantity}
+                                            </span>
                                         </li>
                                     ))}
-                                    {logs.length === 0 && <li className="text-xs text-muted-foreground italic">No recent activity</li>}
+                                    {logs.length === 0 && (
+                                        <li className="text-xs text-muted-foreground italic">
+                                            No recent activity
+                                        </li>
+                                    )}
                                 </ul>
                             </div>
                             <div className="border-2 border-border bg-card p-6 shadow-md rounded-none">
                                 <div className="flex justify-between items-center mb-4">
-                                    <h3 className="font-head font-black uppercase text-lg text-foreground">Tips</h3>
-                                    <Link href="/resources" className="text-xs font-bold underline decoration-2 hover:text-primary text-foreground">VIEW ALL</Link>
+                                    <h3 className="font-head font-black uppercase text-lg text-foreground">
+                                        Tips
+                                    </h3>
+                                    <Link
+                                        href="/resources"
+                                        className="text-xs font-bold underline decoration-2 hover:text-primary text-foreground"
+                                    >
+                                        VIEW ALL
+                                    </Link>
                                 </div>
                                 <div className="space-y-4">
                                     {resources.map((res) => (
-                                        <div key={res.id} className="text-sm border-l-4 border-primary pl-3">
-                                            <p className="font-bold leading-tight text-foreground">{res.title}</p>
-                                            <Link href={`/resources`} className="text-[10px] uppercase font-bold text-muted-foreground hover:text-primary flex items-center mt-1">
-                                                Read <ArrowRight className="w-3 h-3 ml-1"/>
+                                        <div
+                                            key={res.id}
+                                            className="text-sm border-l-4 border-primary pl-3"
+                                        >
+                                            <p className="font-bold leading-tight text-foreground">
+                                                {res.title}
+                                            </p>
+                                            <Link
+                                                href={`/resources`}
+                                                className="text-[10px] uppercase font-bold text-muted-foreground hover:text-primary flex items-center mt-1"
+                                            >
+                                                Read <ArrowRight className="w-3 h-3 ml-1" />
                                             </Link>
                                         </div>
                                     ))}

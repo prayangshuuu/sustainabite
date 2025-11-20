@@ -6,26 +6,24 @@ import { prisma } from "@/lib/prisma";
 import { endOfDay, addDays } from 'date-fns';
 import { revalidatePath } from "next/cache";
 
+// ... (getUserData remains the same)
 export async function getUserData() {
     const session = await getSession();
     if (!session?.userId) {
         return null;
     }
-
     const user = await prisma.user.findUnique({
         where: { id: session.userId },
     });
-
     if (!user) {
         return null;
     }
-
     const [
         inventory, 
         allLogs,
         resources, 
         foodReferences,
-        foodCategories // **THE FIX**: Fetch distinct categories
+        foodCategories
     ] = await Promise.all([
         prisma.inventoryItem.findMany({ where: { userId: user.id }, orderBy: { expiryDate: 'asc' } }),
         prisma.consumptionLog.findMany({ where: { userId: user.id } }),
@@ -36,13 +34,11 @@ export async function getUserData() {
             distinct: ['category']
         })
     ]);
-
     const foodCostMap = new Map(foodReferences.map(food => [food.name.toLowerCase(), food.costPerUnit]));
     const moneySaved = allLogs.reduce((total, log) => {
         const cost = foodCostMap.get(log.itemName.toLowerCase());
         return total + (cost ? cost * log.quantity : 1.50 * log.quantity);
     }, 0);
-
     const inventoryCount = inventory.length;
     const expiringSoonCount = inventory.filter(item => {
         const today = new Date();
@@ -51,20 +47,22 @@ export async function getUserData() {
         return diffDays <= 3 && diffDays >= 0;
     }).length;
     const consumedCount = allLogs.length;
-
     const stats = {
         inventoryCount,
         expiringSoonCount,
         consumedCount,
         moneySaved,
     };
-
     const recentLogs = allLogs.sort((a, b) => new Date(b.loggedAt).getTime() - new Date(a.loggedAt).getTime()).slice(0, 5);
     const categories = foodCategories.map(c => c.category);
-
     return { user, stats, inventory, logs: recentLogs, resources, categories };
 }
 
+
+/**
+ * Adds an item to inventory. If an item with the same name already exists,
+ * it merges them by updating the quantity. Otherwise, it creates a new item.
+ */
 export async function addToInventory(formData: FormData) {
     const session = await getSession();
     if (!session?.userId) throw new Error("Unauthorized");
@@ -79,40 +77,61 @@ export async function addToInventory(formData: FormData) {
         throw new Error("Missing required fields for inventory item.");
     }
 
-    await prisma.inventoryItem.create({
-        data: {
+    const existingItem = await prisma.inventoryItem.findFirst({
+        where: {
             userId: session.userId,
-            name,
-            quantity,
-            unit,
-            category,
-            expiryDate: addDays(new Date(), expiryDays),
+            name: {
+                equals: name,
+                mode: 'insensitive' // Case-insensitive matching
+            },
         },
     });
+
+    if (existingItem) {
+        // **THE FIX**: Item exists, so update its quantity
+        await prisma.inventoryItem.update({
+            where: { id: existingItem.id },
+            data: {
+                quantity: existingItem.quantity + quantity,
+                // Optionally, update expiry date to the new one if it's further out
+                expiryDate: addDays(new Date(), expiryDays) > existingItem.expiryDate 
+                    ? addDays(new Date(), expiryDays) 
+                    : existingItem.expiryDate,
+            },
+        });
+    } else {
+        // Item doesn't exist, create a new one
+        await prisma.inventoryItem.create({
+            data: {
+                userId: session.userId,
+                name,
+                quantity,
+                unit,
+                category,
+                expiryDate: addDays(new Date(), expiryDays),
+            },
+        });
+    }
 
     revalidatePath("/dashboard");
     revalidatePath("/inventory");
 }
 
+// ... (logConsumption remains the same)
 export async function logConsumption(formData: FormData) {
     const session = await getSession();
     if (!session?.userId) throw new Error("Unauthorized");
-
     const itemId = formData.get("itemId") as string;
     const itemName = formData.get("itemName") as string;
     const category = formData.get("category") as string;
     const quantityToLog = Number(formData.get("quantity"));
-
     if (!itemId || !itemName || !category || !quantityToLog) {
         throw new Error("Missing required fields for consumption log.");
     }
-
     const itemInInventory = await prisma.inventoryItem.findUnique({ where: { id: itemId } });
-
     if (!itemInInventory) {
         throw new Error("Item not found in inventory.");
     }
-
     await prisma.$transaction([
         prisma.consumptionLog.create({
             data: {
@@ -131,7 +150,6 @@ export async function logConsumption(formData: FormData) {
                 where: { id: itemId },
               }),
     ]);
-
     revalidatePath("/dashboard");
     revalidatePath("/inventory");
     revalidatePath("/logs");
