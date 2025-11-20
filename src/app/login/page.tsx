@@ -1,11 +1,16 @@
+// src/app/login/page.tsx
+"use client";
+
 import Link from "next/link";
 import { Button } from "@/components/retroui/Button";
-import { Card } from "@/components/retroui/Card";
 import { loginUser } from "@/app/actions/auth-actions";
 import { GuestNavbar } from "@/components/layout/GuestNavbar";
 import { Footer } from "@/components/layout/Footer";
 import { FormInput } from "@/components/ui/FormInput";
-import { LogIn } from "lucide-react";
+import { LogIn, Loader } from "lucide-react";
+import { useTransition } from "react";
+import { toast } from "sonner";
+import { useRouter } from "next/navigation";
 
 const AuthGraphic = () => (
     <div className="hidden lg:flex flex-col items-center justify-center bg-primary border-r-2 border-border p-8 text-center">
@@ -18,6 +23,24 @@ const AuthGraphic = () => (
 );
 
 export default function LoginPage() {
+    const [isPending, startTransition] = useTransition();
+    const router = useRouter();
+
+    const handleSubmit = (formData: FormData) => {
+        startTransition(async () => {
+            const result = await loginUser(formData);
+            if (result.success) {
+                toast.success("Login Successful", { description: "Welcome back!" });
+                // On success, redirect to the dashboard
+                router.push('/dashboard');
+            } else {
+                toast.error("Login Failed", {
+                    description: result.error || "An unknown error occurred.",
+                });
+            }
+        });
+    };
+
     return (
         <div className="min-h-screen bg-background font-sans flex flex-col text-foreground">
             <GuestNavbar />
@@ -25,17 +48,15 @@ export default function LoginPage() {
             <main className="flex-1 flex items-center justify-center p-4">
                 <div className="w-full max-w-4xl grid lg:grid-cols-2 border-2 border-border shadow-xl bg-card rounded-none overflow-hidden">
                     
-                    {/* Graphic Side */}
                     <AuthGraphic />
 
-                    {/* Form Side */}
                     <div className="p-8 md:p-12">
                         <div className="mb-8 text-center lg:text-left">
                             <h1 className="font-head font-bold text-3xl text-foreground">Sign In</h1>
                             <p className="text-muted-foreground">Enter your credentials to continue.</p>
                         </div>
 
-                        <form action={loginUser} className="space-y-6">
+                        <form action={handleSubmit} className="space-y-6">
                             <FormInput
                                 label="Email Address"
                                 name="email"
@@ -52,8 +73,12 @@ export default function LoginPage() {
                                 required
                             />
 
-                            <Button size="lg" className="w-full h-14 shadow-md hover:shadow-lg transition-all font-black text-lg rounded-none uppercase tracking-wider">
-                                Sign In
+                            <Button 
+                                size="lg" 
+                                className="w-full h-14 shadow-md hover:shadow-lg transition-all font-black text-lg rounded-none uppercase tracking-wider"
+                                disabled={isPending}
+                            >
+                                {isPending ? <Loader className="w-6 h-6 animate-spin" /> : 'Sign In'}
                             </Button>
                         </form>
 

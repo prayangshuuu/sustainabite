@@ -1,36 +1,38 @@
 import type { Metadata } from "next";
-import { Archivo_Black, Space_Grotesk } from "next/font/google";
+import { Inter, Space_Grotesk as SpaceGrotesk } from "next/font/google";
 import "./globals.css";
+import { Toaster } from "@/components/retroui/Sonner";
 
-const archivoBlack = Archivo_Black({
-    subsets: ["latin"],
-    weight: "400",
-    variable: "--font-head",
-    display: "swap",
+// **THE FIX**: Import Leaflet's CSS at the root level to ensure it's always available.
+import 'leaflet/dist/leaflet.css';
+import 'leaflet-defaulticon-compatibility/dist/leaflet-defaulticon-compatibility.css';
+
+const inter = Inter({ 
+  subsets: ["latin"],
+  variable: '--font-sans',
 });
 
-const space = Space_Grotesk({
-    subsets: ["latin"],
-    weight: "400",
-    variable: "--font-sans",
-    display: "swap",
+const spaceGrotesk = SpaceGrotesk({
+  subsets: ['latin'],
+  variable: '--font-head',
 });
 
 export const metadata: Metadata = {
-    title: "Sustainabite",
-    description: "Zero Hunger & Responsible Consumption",
+  title: "Sustainabite - Waste Less, Save More",
+  description: "The retro-futuristic inventory tracker that helps you fight food waste.",
 };
 
 export default function RootLayout({
-                                       children,
-                                   }: Readonly<{
-    children: React.ReactNode;
+  children,
+}: Readonly<{
+  children: React.ReactNode;
 }>) {
-    return (
-        <html lang="en">
-        <body className={`${archivoBlack.variable} ${space.variable} antialiased`}>
+  return (
+    <html lang="en" className={`${inter.variable} ${spaceGrotesk.variable}`}>
+      <body>
         {children}
-        </body>
-        </html>
-    );
+        <Toaster position="bottom-right" />
+      </body>
+    </html>
+  );
 }

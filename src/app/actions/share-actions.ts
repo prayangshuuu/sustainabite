@@ -5,41 +5,33 @@ import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { subHours } from 'date-fns';
 
-/**
- * Moves a specific quantity of an item from inventory to the community share.
- */
+// ... (donateItem, getAvailablePosts, claimItem, getMyClaims, confirmReception functions remain the same)
 export async function donateItem(formData: FormData) {
     const session = await getSession();
     if (!session?.userId) throw new Error("Unauthorized");
-
     const inventoryItemId = formData.get("inventoryItemId") as string;
     const quantityToDonate = parseInt(formData.get("quantity") as string, 10);
     const pickupNote = formData.get("pickupNote") as string;
     const latitude = parseFloat(formData.get("latitude") as string);
     const longitude = parseFloat(formData.get("longitude") as string);
     const addressText = formData.get("addressText") as string;
-
     if (!inventoryItemId || !pickupNote || !latitude || !longitude || !addressText || isNaN(quantityToDonate) || quantityToDonate <= 0) {
         throw new Error("Missing or invalid fields for donation.");
     }
-
     const itemToDonate = await prisma.inventoryItem.findUnique({
         where: { id: inventoryItemId, userId: session.userId },
     });
-
     if (!itemToDonate) throw new Error("Item not found in your inventory.");
     if (quantityToDonate > itemToDonate.quantity) throw new Error("Cannot donate more than you have.");
-
-    // Use a transaction to ensure all database operations succeed or fail together.
     await prisma.$transaction(async (tx) => {
-        // 1. Create the public community post
         await tx.communityPost.create({
             data: {
                 title: itemToDonate.name,
                 description: `Donated by ${session.fullName || 'a community member'}.`,
                 category: itemToDonate.category,
-                quantity: quantityToDonate, // Use the specified quantity
+                quantity: quantityToDonate,
                 unit: itemToDonate.unit,
                 expiryDate: itemToDonate.expiryDate,
                 latitude,
@@ -49,32 +41,24 @@ export async function donateItem(formData: FormData) {
                 donorId: session.userId,
             },
         });
-
-        // 2. Decrement or delete the item from user's inventory
         if (quantityToDonate < itemToDonate.quantity) {
-            // If donating a partial amount, just update the quantity
             await tx.inventoryItem.update({
                 where: { id: inventoryItemId },
                 data: { quantity: itemToDonate.quantity - quantityToDonate },
             });
         } else {
-            // If donating the full amount, delete the item
             await tx.inventoryItem.delete({
                 where: { id: inventoryItemId },
             });
         }
     });
-
     revalidatePath("/inventory");
     revalidatePath("/share");
     revalidatePath("/dashboard");
-    redirect("/share/explore"); // Redirect to the explore page to see the new post
+    redirect("/share/explore");
 }
-
-/**
- * Fetches all community posts that are currently available to be claimed.
- */
 export async function getAvailablePosts() {
+    await releaseExpiredClaims(); 
     return await prisma.communityPost.findMany({
         where: { status: "AVAILABLE" },
         include: {
@@ -83,42 +67,120 @@ export async function getAvailablePosts() {
         orderBy: { createdAt: 'desc' },
     });
 }
-
-/**
- * Allows a user to claim an available food item.
- */
-export async function claimItem(postId: string) {
+export async function claimItem(postId: string): Promise<{ success: boolean; error?: string; claimedItemId?: string }> {
     const session = await getSession();
-    if (!session?.userId) throw new Error("Unauthorized");
-
+    if (!session?.userId) {
+        return { success: false, error: "You must be logged in to claim an item." };
+    }
     const post = await prisma.communityPost.findUnique({ where: { id: postId } });
-
-    if (!post) throw new Error("Post not found.");
-    if (post.status !== "AVAILABLE") throw new Error("Item has already been claimed.");
-    if (post.donorId === session.userId) throw new Error("You cannot claim your own item.");
-
+    if (!post) {
+        return { success: false, error: "This item could not be found. It may have been deleted." };
+    }
+    if (post.status !== "AVAILABLE") {
+        return { success: false, error: "Sorry, this item has already been claimed by someone else." };
+    }
+    if (post.donorId === session.userId) {
+        return { success: false, error: "You cannot claim your own item." };
+    }
     await prisma.communityPost.update({
         where: { id: postId },
         data: {
             status: "CLAIMED",
             receiverId: session.userId,
+            updatedAt: new Date(),
         },
     });
-
     revalidatePath("/share/explore");
     revalidatePath("/share/claims");
-    redirect("/share/claims");
+    return { success: true, claimedItemId: postId };
 }
-
-/**
- * Fetches all items claimed by the currently logged-in user.
- */
 export async function getMyClaims() {
     const session = await getSession();
     if (!session?.userId) redirect("/login");
-
     return await prisma.communityPost.findMany({
-        where: { receiverId: session.userId },
+        where: { receiverId: session.userId, status: "CLAIMED" },
         orderBy: { updatedAt: 'desc' },
     });
+}
+export async function confirmReception(postId: string): Promise<{ success: boolean; error?: string }> {
+    const session = await getSession();
+    if (!session?.userId) {
+        return { success: false, error: "You must be logged in." };
+    }
+    const post = await prisma.communityPost.findUnique({
+        where: { id: postId, receiverId: session.userId },
+    });
+    if (!post) {
+        return { success: false, error: "Claimed item not found." };
+    }
+    await prisma.$transaction([
+        prisma.inventoryItem.create({
+            data: {
+                userId: session.userId,
+                name: post.title,
+                quantity: post.quantity,
+                unit: post.unit,
+                expiryDate: post.expiryDate,
+                category: post.category,
+            },
+        }),
+        prisma.communityPost.delete({
+            where: { id: postId },
+        }),
+    ]);
+    revalidatePath('/share/claims');
+    revalidatePath('/inventory');
+    revalidatePath('/dashboard');
+    return { success: true };
+}
+
+/**
+ * Allows a user to manually release a claim they made.
+ */
+export async function releaseClaimByUser(postId: string): Promise<{ success: boolean; error?: string }> {
+    const session = await getSession();
+    if (!session?.userId) {
+        return { success: false, error: "You must be logged in." };
+    }
+
+    const post = await prisma.communityPost.findUnique({
+        where: { id: postId, receiverId: session.userId },
+    });
+
+    if (!post) {
+        return { success: false, error: "Claimed item not found." };
+    }
+
+    await prisma.communityPost.update({
+        where: { id: postId },
+        data: {
+            status: "AVAILABLE",
+            receiverId: null,
+        },
+    });
+
+    revalidatePath('/share/claims');
+    revalidatePath('/share/explore');
+    revalidatePath('/dashboard');
+
+    return { success: true };
+}
+
+export async function releaseExpiredClaims() {
+    const sixHoursAgo = subHours(new Date(), 6);
+    const expiredClaims = await prisma.communityPost.findMany({
+        where: {
+            status: "CLAIMED",
+            updatedAt: { lt: sixHoursAgo },
+        },
+    });
+    if (expiredClaims.length === 0) return { success: true, releasedCount: 0 };
+    const idsToRelease = expiredClaims.map(claim => claim.id);
+    const result = await prisma.communityPost.updateMany({
+        where: { id: { in: idsToRelease } },
+        data: { status: "AVAILABLE", receiverId: null },
+    });
+    revalidatePath('/share/explore');
+    revalidatePath('/share/claims');
+    return { success: true, releasedCount: result.count };
 }

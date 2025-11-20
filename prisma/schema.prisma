@@ -32,7 +32,6 @@ model User {
   uploads       ImageUpload[]
 
   // --- RELATION FOR SHAREMYFOOD ---
-  // A user can donate many posts and receive many posts.
   donatedPosts  CommunityPost[] @relation("DonatedPosts")
   receivedPosts CommunityPost[] @relation("ReceivedPosts")
 }

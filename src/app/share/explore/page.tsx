@@ -1,6 +1,6 @@
 // src/app/share/explore/page.tsx (Server Component Wrapper)
 import { getAvailablePosts } from "@/app/actions/share-actions";
-import SharePageClient from "../SharePageClient"; // Re-using the client component
+import SharePageClient from "../SharePageClient";
 import { getSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { UserNavbar } from "@/components/layout/UserNavbar";
@@ -32,7 +32,10 @@ export default async function ExploreSharePage() {
                         </Button>
                     </Link>
                 </div>
-                <SharePageClient initialPosts={posts} />
+                {/* **THE FIX**: The client component is now wrapped in a div that can be centered if needed, but the grid itself will handle the layout. */}
+                <div className="max-w-7xl mx-auto w-full">
+                    <SharePageClient initialPosts={posts} />
+                </div>
             </main>
             <Footer />
         </div>
