@@ -31,7 +31,6 @@ model User {
   logs          ConsumptionLog[]
   uploads       ImageUpload[]
 
-  // --- RELATION FOR SHAREMYFOOD ---
   donatedPosts  CommunityPost[] @relation("DonatedPosts")
   receivedPosts CommunityPost[] @relation("ReceivedPosts")
 }
@@ -82,9 +81,11 @@ model ImageUpload {
   imageUrl   String
   uploadedAt DateTime @default(now())
   status     String   @default("pending")
+
+  detectedText String? @db.Text
+  parsedData   Json?
 }
 
-// --- NEW MODEL FOR SHAREMYFOOD ---
 model CommunityPost {
   id          String   @id @default(uuid())
   title       String
@@ -93,15 +94,13 @@ model CommunityPost {
   quantity    Int
   unit        String
   expiryDate  DateTime
-  status      String   @default("AVAILABLE") // AVAILABLE, CLAIMED
+  status      String   @default("AVAILABLE")
 
-  // Location Data
   latitude    Float
   longitude   Float
   addressText String
-  pickupNote  String // Secret note for the receiver
-
-  // Relations
+  pickupNote  String
+  
   donorId     String
   donor       User     @relation("DonatedPosts", fields: [donorId], references: [id])
   receiverId  String?
