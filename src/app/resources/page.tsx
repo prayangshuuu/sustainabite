@@ -22,7 +22,8 @@ const ResourceCard = ({ resource }: { resource: Awaited<ReturnType<typeof getRes
             <p className="text-sm text-muted-foreground mb-6 flex-1 leading-relaxed">{resource.description}</p>
 
             <div className="mt-auto pt-4 border-t-2 border-border/50 flex justify-between items-center">
-                <span className="text-[10px] font-bold bg-primary/20 px-2 py-1 text-primary uppercase tracking-wider border border-primary/30">
+                {/* THE FIX: Changed text-primary to text-primary-foreground for high contrast */}
+                <span className="text-[10px] font-bold bg-primary/20 px-2 py-1 text-primary-foreground uppercase tracking-wider border border-primary/30">
                     {resource.category}
                 </span>
                 {resource.url && resource.url !== '#' && (
