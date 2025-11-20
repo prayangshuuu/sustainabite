@@ -27,6 +27,7 @@ import {
     XCircle,
     Camera,
     Loader,
+    ChefHat,
 } from "lucide-react";
 import { logConsumption, addToInventory } from "@/app/actions/dashboard-actions";
 import { confirmReception, releaseClaimByUser } from "@/app/actions/share-actions";
@@ -625,7 +626,7 @@ export default function DashboardPageClient({
                     </section>
 
                     <section>
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
                             <Card className="border-2 border-border p-8 bg-secondary rounded-none shadow-lg text-secondary-foreground">
                                 <h3 className="font-head font-black uppercase mb-2 text-xl">
                                     Receipt Scanner
@@ -636,6 +637,19 @@ export default function DashboardPageClient({
                                 <Link href="/scanner">
                                     <Button className="w-full h-12 border-2 border-secondary-foreground bg-background text-foreground font-bold rounded-none hover:bg-primary hover:text-primary-foreground shadow-sm transition-all">
                                         <Upload className="mr-2 w-4 h-4" /> Launch Scanner
+                                    </Button>
+                                </Link>
+                            </Card>
+                            <Card className="border-2 border-border p-8 bg-secondary rounded-none shadow-lg text-secondary-foreground">
+                                <h3 className="font-head font-black uppercase mb-2 text-xl">
+                                    Sustaina-Chef
+                                </h3>
+                                <p className="text-sm font-medium mb-6 text-secondary-foreground/80">
+                                    Don't know what to cook? Let AI decide.
+                                </p>
+                                <Link href="/recipes">
+                                    <Button className="w-full h-12 border-2 border-secondary-foreground bg-background text-foreground font-bold rounded-none hover:bg-primary hover:text-primary-foreground shadow-sm transition-all">
+                                        <ChefHat className="mr-2 w-4 h-4" /> Open Chef
                                     </Button>
                                 </Link>
                             </Card>

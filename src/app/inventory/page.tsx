@@ -29,19 +29,20 @@ async function getInventoryData(userId: string, filter?: string) {
     return { user, inventory };
 }
 
-export default async function InventoryPageWrapper({ searchParams }: { searchParams: { filter?: string } }) {
+export default async function InventoryPageWrapper({ searchParams }: { searchParams: Promise<{ filter?: string }> }) {
     const session = await getSession();
     if (!session?.userId) {
         redirect('/login');
     }
 
-    const { user, inventory } = await getInventoryData(session.userId, searchParams.filter);
+    const resolvedSearchParams = await searchParams;
+    const { user, inventory } = await getInventoryData(session.userId, resolvedSearchParams.filter);
 
     return (
         <InventoryPageClient 
             initialInventory={inventory} 
             user={user}
-            filter={searchParams.filter}
+            filter={resolvedSearchParams.filter}
         />
     );
 }
