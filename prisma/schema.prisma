@@ -36,6 +36,8 @@ model User {
   uploads       ImageUpload[]
   donatedPosts  CommunityPost[] @relation("DonatedPosts")
   receivedPosts CommunityPost[] @relation("ReceivedPosts")
+  generatedRecipes GeneratedRecipe[]
+  triedRecipes    RecipeTried[]
 }
 
 model FoodReference {
@@ -115,4 +117,36 @@ model CommunityPost {
 
   @@index([donorId])
   @@index([receiverId])
+}
+
+model GeneratedRecipe {
+  id            String   @id @default(uuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id])
+  
+  title         String
+  difficulty    String
+  time          String
+  ingredientsUsed Json   // Array of strings
+  instructions  Json     // Array of strings
+  
+  createdAt     DateTime @default(now())
+  
+  triedRecipe   RecipeTried?
+  
+  @@index([userId])
+  @@index([createdAt])
+}
+
+model RecipeTried {
+  id              String   @id @default(uuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id])
+  generatedRecipeId String @unique
+  generatedRecipe GeneratedRecipe @relation(fields: [generatedRecipeId], references: [id], onDelete: Cascade)
+  
+  triedAt         DateTime @default(now())
+  
+  @@index([userId])
+  @@index([triedAt])
 }

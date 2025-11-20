@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Users, Image, BookText, Wheat, BookOpen, List, Handshake } from 'lucide-react';
+import { Home, Users, Image, BookText, Wheat, BookOpen, List, Handshake, ChefHat } from 'lucide-react';
 
 const navItems = [
     { href: '/admin', label: 'Dashboard', icon: <Home className="w-4 h-4" /> },
@@ -14,6 +14,7 @@ const navItems = [
     { href: '/admin/logs', label: 'Logs', icon: <BookText className="w-4 h-4" /> },
     { href: '/admin/foods', label: 'Foods', icon: <Wheat className="w-4 h-4" /> },
     { href: '/admin/resources', label: 'Resources', icon: <BookOpen className="w-4 h-4" /> },
+    { href: '/admin/recipes', label: 'Recipes', icon: <ChefHat className="w-4 h-4" /> },
 ];
 
 export function AdminNav() {

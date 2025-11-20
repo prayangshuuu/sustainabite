@@ -8,8 +8,9 @@ import { Card } from '@/components/retroui/Card';
 import { Badge } from '@/components/retroui/Badge';
 import { UserNavbar } from '@/components/layout/UserNavbar';
 import { Footer } from '@/components/layout/Footer';
-import { generateRecipes } from '@/app/actions/recipe-actions';
+import { generateRecipes, markRecipeAsTried } from '@/app/actions/recipe-actions';
 import { ChefHat, Bot, Check, Clock } from 'lucide-react';
+import Link from 'next/link';
 import { toast } from 'sonner';
 import { findBestMatch } from 'string-similarity';
 
@@ -29,7 +30,7 @@ const LoadingState = () => (
     </div>
 );
 
-const RecipeCard = ({ recipe, userInventory }: { recipe: Recipe, userInventory: string[] }) => {
+const RecipeCard = ({ recipe, userInventory, recipeId, isTried, onCookThis }: { recipe: Recipe, userInventory: string[], recipeId?: string, isTried?: boolean, onCookThis?: () => void }) => {
     const isIngredientInInventory = (ingredient: string) => {
         if (!userInventory || userInventory.length === 0) {
             return false;
@@ -75,9 +76,15 @@ const RecipeCard = ({ recipe, userInventory }: { recipe: Recipe, userInventory: 
                 </div>
             </div>
             <div className="p-4 bg-muted/10 border-t-2 border-border">
-                <Button className="w-full border-2 border-border rounded-none font-bold bg-primary text-primary-foreground shadow-md">
-                    Cook This
-                </Button>
+                {isTried ? (
+                    <Button disabled className="w-full border-2 border-border rounded-none font-bold bg-muted text-muted-foreground shadow-md">
+                        ✓ Cooked
+                    </Button>
+                ) : (
+                    <Button onClick={onCookThis} className="w-full border-2 border-border rounded-none font-bold bg-primary text-primary-foreground shadow-md">
+                        Cook This
+                    </Button>
+                )}
             </div>
         </Card>
     );
@@ -85,7 +92,7 @@ const RecipeCard = ({ recipe, userInventory }: { recipe: Recipe, userInventory: 
 
 export default function RecipesPage() {
     const [isPending, startTransition] = useTransition();
-    const [recipes, setRecipes] = useState<Recipe[]>([]);
+    const [recipes, setRecipes] = useState<(Recipe & { id?: string, isTried?: boolean, triedAt?: Date | null })[]>([]);
     const [userInventory, setUserInventory] = useState<string[]>([]);
 
     const handleGenerate = () => {
@@ -93,8 +100,14 @@ export default function RecipesPage() {
             try {
                 const result = await generateRecipes();
                 // The action now returns both recipes and inventory
-                if (result && result.recipes) {
-                    setRecipes(result.recipes);
+                if (result && result.recipes && result.savedRecipeIds) {
+                    const recipesWithIds = result.recipes.map((recipe: Recipe, index: number) => ({
+                        ...recipe,
+                        id: result.savedRecipeIds[index],
+                        isTried: false,
+                        triedAt: null,
+                    }));
+                    setRecipes(recipesWithIds);
                     setUserInventory(result.inventory || []);
                     toast.success("Recipes Generated!", { description: "Sustaina-Chef has created 3 new recipes for you." });
                 } else {
@@ -107,14 +120,35 @@ export default function RecipesPage() {
         });
     };
 
+    const handleCookThis = (recipeId: string) => {
+        startTransition(async () => {
+            try {
+                await markRecipeAsTried(recipeId);
+                setRecipes(prev => prev.map(r => 
+                    r.id === recipeId ? { ...r, isTried: true, triedAt: new Date() } : r
+                ));
+                toast.success("Recipe Marked as Tried!", { description: "This recipe has been added to your tried recipes." });
+            } catch (error: any) {
+                toast.error("Failed to mark recipe", { description: error.message });
+            }
+        });
+    };
+
     return (
         <div className="min-h-screen bg-background font-sans flex flex-col">
             <UserNavbar userName={"User"} />
             <main className="container mx-auto p-4 md:p-8 flex-1">
-                <PageHeader
-                    title="Sustaina-Chef"
-                    subtitle="AI-powered recipes based on your inventory to fight food waste."
-                />
+                <div className="flex justify-between items-end mb-6">
+                    <PageHeader
+                        title="Sustaina-Chef"
+                        subtitle="AI-powered recipes based on your inventory to fight food waste."
+                    />
+                    <Link href="/recipes/history">
+                        <Button variant="outline" className="border-2 border-border rounded-none font-bold">
+                            View History
+                        </Button>
+                    </Link>
+                </div>
 
                 {recipes.length === 0 && !isPending && (
                     <div className="text-center p-12 border-2 border-dashed border-muted bg-card rounded-none">
@@ -133,7 +167,18 @@ export default function RecipesPage() {
                     <div className="space-y-8">
                         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                             {recipes.map((recipe, i) => (
-                                <RecipeCard key={i} recipe={recipe} userInventory={userInventory} />
+                                <RecipeCard 
+                                    key={recipe.id || i} 
+                                    recipe={recipe} 
+                                    userInventory={userInventory}
+                                    recipeId={recipe.id}
+                                    isTried={recipe.isTried}
+                                    onCookThis={() => {
+                                        if (recipe.id) {
+                                            handleCookThis(recipe.id);
+                                        }
+                                    }}
+                                />
                             ))}
                         </div>
                          <div className="text-center">
