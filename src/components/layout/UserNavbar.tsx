@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Button } from "@/components/retroui/Button";
 import { logout } from "@/app/actions/auth-actions";
-import { User, LogOut, LayoutDashboard, Leaf, ScanLine } from "lucide-react";
+import { User, LogOut, LayoutDashboard, Leaf, ScanLine, Share2 } from "lucide-react";
 
 interface UserNavbarProps {
     userName: string;
@@ -20,6 +20,7 @@ export function UserNavbar({ userName }: UserNavbarProps) {
                     </Link>
                     <nav className="hidden md:flex items-center gap-4 font-bold text-sm">
                         <Link href="/dashboard" className="flex items-center gap-2 hover:text-primary transition-colors"><LayoutDashboard className="w-4 h-4" /> Dashboard</Link>
+                        <Link href="/share" className="flex items-center gap-2 hover:text-primary transition-colors"><Share2 className="w-4 h-4" /> Share</Link>
                         <Link href="/resources" className="flex items-center gap-2 hover:text-primary transition-colors"><Leaf className="w-4 h-4" /> Resources</Link>
                         <Link href="/scanner" className="flex items-center gap-2 hover:text-primary transition-colors"><ScanLine className="w-4 h-4" /> Scanner</Link>
                     </nav>

@@ -2,7 +2,7 @@
 
 generator client {
   provider      = "prisma-client-js"
-  binaryTargets = ["native"] // <--- THIS IS THE FIX FOR YOUR ERROR
+  binaryTargets = ["native"]
 }
 
 datasource db {
@@ -10,13 +10,11 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// Defined the Roles for permission management
 enum Role {
   USER
   ADMIN
 }
 
-// User model for authentication and profile management
 model User {
   id            String   @id @default(uuid())
   email         String   @unique
@@ -29,13 +27,16 @@ model User {
   location      String?
   createdAt     DateTime @default(now())
 
-  // Relations to other models
-  inventory InventoryItem[]
-  logs      ConsumptionLog[]
-  uploads   ImageUpload[]
+  inventory     InventoryItem[]
+  logs          ConsumptionLog[]
+  uploads       ImageUpload[]
+
+  // --- RELATION FOR SHAREMYFOOD ---
+  // A user can donate many posts and receive many posts.
+  donatedPosts  CommunityPost[] @relation("DonatedPosts")
+  receivedPosts CommunityPost[] @relation("ReceivedPosts")
 }
 
-// Reference data for common food items (Seeded Data)
 model FoodReference {
   id            String @id @default(uuid())
   name          String
@@ -44,12 +45,10 @@ model FoodReference {
   costPerUnit   Float
 }
 
-// Inventory items specific to a user
 model InventoryItem {
-  id     String @id @default(uuid())
-  userId String
-  user   User   @relation(fields: [userId], references: [id])
-
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id])
   name       String
   quantity   Int
   unit       String
@@ -58,19 +57,16 @@ model InventoryItem {
   addedAt    DateTime @default(now())
 }
 
-// History of food consumption for tracking
 model ConsumptionLog {
-  id     String @id @default(uuid())
-  userId String
-  user   User   @relation(fields: [userId], references: [id])
-
+  id       String   @id @default(uuid())
+  userId   String
+  user     User     @relation(fields: [userId], references: [id])
   itemName String
   category String
   quantity Int
   loggedAt DateTime @default(now())
 }
 
-// Educational resources and tips (Seeded Data)
 model Resource {
   id          String  @id @default(uuid())
   title       String
@@ -80,7 +76,6 @@ model Resource {
   type        String
 }
 
-// Image storage for future AI scanning features
 model ImageUpload {
   id         String   @id @default(uuid())
   userId     String
@@ -88,4 +83,34 @@ model ImageUpload {
   imageUrl   String
   uploadedAt DateTime @default(now())
   status     String   @default("pending")
+}
+
+// --- NEW MODEL FOR SHAREMYFOOD ---
+model CommunityPost {
+  id          String   @id @default(uuid())
+  title       String
+  description String
+  category    String
+  quantity    Int
+  unit        String
+  expiryDate  DateTime
+  status      String   @default("AVAILABLE") // AVAILABLE, CLAIMED
+
+  // Location Data
+  latitude    Float
+  longitude   Float
+  addressText String
+  pickupNote  String // Secret note for the receiver
+
+  // Relations
+  donorId     String
+  donor       User     @relation("DonatedPosts", fields: [donorId], references: [id])
+  receiverId  String?
+  receiver    User?    @relation("ReceivedPosts", fields: [receiverId], references: [id])
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([donorId])
+  @@index([receiverId])
 }
