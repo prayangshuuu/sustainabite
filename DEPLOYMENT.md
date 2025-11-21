@@ -28,9 +28,24 @@ Set the following environment variables in your DigitalOcean App Platform:
    - Connect your GitHub/GitLab repository to DigitalOcean App Platform
 
 2. **Configure Build Settings**
-   - Build Command: `npm run build` (automatically runs `prisma generate`)
-   - Run Command: `npm start`
-   - Node Version: 20.x or later
+   
+   **Build Command:**
+   ```
+   npm run build
+   ```
+   This automatically runs `prisma generate && next build`
+   
+   **Run Command:**
+   ```
+   npm start
+   ```
+   
+   **Node Version:** 20.x or later
+   
+   **Install Command:** (optional, defaults to `npm install`)
+   ```
+   npm install
+   ```
 
 3. **Set Environment Variables**
    - Add all required environment variables in the App Settings
