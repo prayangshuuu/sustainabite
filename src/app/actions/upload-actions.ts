@@ -14,7 +14,11 @@ import { v4 as uuidv4 } from 'uuid';
  */
 export async function uploadFile(formData: FormData): Promise<void> {
     const session = await getSession();
-    if (!session?.userId) throw new Error("Unauthorized");
+    if (!session?.userId || typeof session.userId !== 'string') {
+        redirect("/upload?error=Not authenticated");
+        return;
+    }
+    const userId = session.userId as string;
 
     const file = formData.get("file") as File;
     if (!file || file.size === 0) throw new Error("No file uploaded.");
