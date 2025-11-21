@@ -541,8 +541,7 @@ export default function DashboardPageClient({
                             </Card>
                         )}
 
-                        <section>
-                            <div className="space-y-3 mt-6">
+                        <div className="space-y-3 mt-6">
                             {inventory.map((item) => (
                                 <div
                                     key={item.id}
@@ -623,21 +622,19 @@ export default function DashboardPageClient({
                                     No items tracked. Add something above!
                                 </div>
                             )}
-                            </div>
-                        </section>
+                        </div>
 
-                        <section>
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mt-8">
                             <Card className="border-2 border-border p-8 bg-secondary rounded-none shadow-lg text-secondary-foreground">
                                 <h3 className="font-head font-black uppercase mb-2 text-xl">
-                                    Receipt Scanner
+                                    Food Scan
                                 </h3>
                                 <p className="text-sm font-medium mb-6 text-secondary-foreground/80">
-                                    Go to the dedicated scanner page for multi-item review.
+                                    Scan food items from receipts or labels instantly.
                                 </p>
                                 <Link href="/scanner">
                                     <Button className="w-full h-12 border-2 border-secondary-foreground bg-background text-foreground font-bold rounded-none hover:bg-primary hover:text-primary-foreground shadow-sm transition-all">
-                                        <Upload className="mr-2 w-4 h-4" /> Launch Scanner
+                                        <Camera className="mr-2 w-4 h-4" /> Scan Food
                                     </Button>
                                 </Link>
                             </Card>
@@ -711,7 +708,6 @@ export default function DashboardPageClient({
                                 </div>
                             </div>
                         </div>
-                    </section>
                     </div>
                 </div>
             </main>
