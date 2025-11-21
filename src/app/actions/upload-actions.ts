@@ -4,6 +4,7 @@
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { writeFile, mkdir } from 'fs/promises';
 import path from 'path';
 import { v4 as uuidv4 } from 'uuid';
@@ -11,7 +12,7 @@ import { v4 as uuidv4 } from 'uuid';
 /**
  * Creates an ImageUpload record for the logged-in user and saves the file locally.
  */
-export async function createImageUpload(formData: FormData) {
+export async function uploadFile(formData: FormData): Promise<void> {
     const session = await getSession();
     if (!session?.userId) throw new Error("Unauthorized");
 
@@ -44,14 +45,30 @@ export async function createImageUpload(formData: FormData) {
 
     await prisma.imageUpload.create({
         data: {
-            userId: session.userId,
+            userId,
             imageUrl: publicPath,
             status: "UPLOADED",
         },
     });
 
-    revalidatePath("/uploads");
+    revalidatePath("/upload");
     revalidatePath("/admin/uploads"); // Revalidate admin page too
+}
+
+/**
+ * Gets all uploads for the logged-in user.
+ */
+export async function getUploads() {
+    const session = await getSession();
+    if (!session?.userId || typeof session.userId !== 'string') {
+        return [];
+    }
+
+    const userId = session.userId as string;
+    return await prisma.imageUpload.findMany({
+        where: { userId },
+        orderBy: { uploadedAt: "desc" },
+    });
 }
 
 /**
