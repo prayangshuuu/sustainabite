@@ -27,6 +27,7 @@ export default async function DashboardPage() {
             categories={data.categories || []}
             analysis={data.analysis}
             enableConsumptionAnalyzer={systemSettings.enableConsumptionAnalyzer} // Pass the setting
+            sdgSummary={data.sdgSummary}
         />
     );
 }

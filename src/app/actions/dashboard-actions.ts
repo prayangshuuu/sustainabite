@@ -11,6 +11,7 @@ import {
     generateConsumptionAnalysis,
     type ConsumptionAnalysis,
 } from "@/lib/analyzer";
+import { getSdgScoreSummaryForUser } from "@/app/actions/sdg-score-actions";
 
 const ANALYSIS_CACHE_TTL = 15 * 60 * 1000; // 15 minutes
 const analysisCache = new Map<
@@ -111,6 +112,10 @@ export async function getUserData() {
             setAnalysisCache(cacheKey, analysis);
         }
     }
+    const [sdgSummary] = await Promise.all([
+        getSdgScoreSummaryForUser(user.id).catch(() => ({ personalScore: null })),
+    ]);
+
     const stats = {
         inventoryCount,
         expiringSoonCount,
@@ -119,7 +124,7 @@ export async function getUserData() {
     };
     const recentLogs = allLogs.sort((a, b) => new Date(b.loggedAt).getTime() - new Date(a.loggedAt).getTime()).slice(0, 5);
     const categories = foodCategories.map(c => c.category);
-    return { user, stats, inventory, logs: recentLogs, resources, categories, analysis };
+    return { user, stats, inventory, logs: recentLogs, resources, categories, analysis, sdgSummary };
 }
 
 

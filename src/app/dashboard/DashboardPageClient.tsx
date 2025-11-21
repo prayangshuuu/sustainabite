@@ -31,6 +31,7 @@ import {
     Scale,
     Salad,
     AlertTriangle,
+    Globe2,
 } from "lucide-react";
 import { logConsumption, addToInventory } from "@/app/actions/dashboard-actions";
 import { confirmReception, releaseClaimByUser } from "@/app/actions/share-actions";
@@ -126,19 +127,21 @@ interface DashboardClientProps {
     categories: string[];
     analysis?: ConsumptionAnalysis | null;
     enableConsumptionAnalyzer?: boolean;
+    sdgSummary?: { personalScore: number | null } | null;
 }
 
 export default function DashboardPageClient({
-                                                user,
-                                                stats,
-                                                inventory,
-                                                logs,
-                                                resources,
-                                                activeClaim,
-                                                categories,
-                                                analysis,
-                                                enableConsumptionAnalyzer,
-                                            }: DashboardClientProps) {
+    user,
+    stats,
+    inventory,
+    logs,
+    resources,
+    activeClaim,
+    categories,
+    analysis,
+    enableConsumptionAnalyzer,
+    sdgSummary,
+}: DashboardClientProps) {
     const [itemToDonate, setItemToDonate] = useState<InventoryItem | null>(null);
     const [isPending, startTransition] = useTransition();
     const { isProcessing, progress, processImage } = useOCRProcessor();
@@ -1072,6 +1075,28 @@ export default function DashboardPageClient({
                             <Link href="/expiration-risk">
                                 <Button className="w-full h-12 border-2 border-secondary-foreground bg-background text-foreground font-bold rounded-none hover:bg-primary hover:text-primary-foreground shadow-sm transition-all">
                                     View At-Risk Items
+                                </Button>
+                            </Link>
+                        </Card>
+
+                        <Card className="border-2 border-border p-8 bg-secondary rounded-none shadow-lg text-secondary-foreground">
+                            <div className="flex items-center justify-between mb-2">
+                                <h3 className="font-head font-black uppercase text-xl flex items-center gap-2">
+                                    <Globe2 className="w-5 h-5" />
+                                    SDG Impact Score
+                                </h3>
+                                <Badge className="rounded-none bg-foreground text-background border-border">
+                                    {sdgSummary?.personalScore != null
+                                        ? `${sdgSummary.personalScore}/100`
+                                        : "New"}
+                                </Badge>
+                            </div>
+                            <p className="text-sm font-medium mb-6 text-secondary-foreground/80">
+                                Track your progress on waste & nutrition.
+                            </p>
+                            <Link href="/sdg-score">
+                                <Button className="w-full h-12 border-2 border-secondary-foreground bg-background text-foreground font-bold rounded-none hover:bg-primary hover:text-primary-foreground shadow-sm transition-all">
+                                    View My Score
                                 </Button>
                             </Link>
                         </Card>
