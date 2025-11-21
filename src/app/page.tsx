@@ -9,6 +9,8 @@ import { UserNavbar } from "@/components/layout/UserNavbar";
 import { GuestNavbar } from "@/components/layout/GuestNavbar";
 import { Footer } from "@/components/layout/Footer";
 
+export const dynamic = 'force-dynamic';
+
 const FeatureCard = ({ icon, title, children }: { icon: React.ReactNode, title: string, children: React.ReactNode }) => (
     <Card className="border-2 border-border shadow-lg rounded-none bg-card p-0 overflow-hidden text-left h-full flex flex-col">
         <div className="p-6 border-b-2 border-border flex items-center gap-4">

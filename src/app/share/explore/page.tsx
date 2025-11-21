@@ -10,6 +10,8 @@ import Link from "next/link";
 import { Button } from "@/components/retroui/Button";
 import { Handshake } from "lucide-react";
 
+export const dynamic = 'force-dynamic';
+
 export default async function ExploreSharePage() {
     const session = await getSession();
     if (!session?.userId) redirect('/login');

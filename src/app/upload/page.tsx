@@ -9,6 +9,8 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { Footer } from "@/components/layout/Footer";
 import { Upload as UploadIcon, FileImage, Clock, CheckCircle, AlertCircle } from "lucide-react";
 
+export const dynamic = 'force-dynamic';
+
 export default async function UploadPage() {
     const [uploads, userData] = await Promise.all([
         getUploads(),

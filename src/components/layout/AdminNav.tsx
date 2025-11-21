@@ -3,13 +3,14 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Users, Image, BookText, Wheat, BookOpen, List, Handshake, Settings } from 'lucide-react';
+import { Home, Users, Image, BookText, Wheat, BookOpen, List, Handshake, Settings, UploadCloud } from 'lucide-react';
 
 const navItems = [
     { href: '/admin', label: 'Dashboard', icon: <Home className="w-4 h-4" /> },
     { href: '/admin/users', label: 'Users', icon: <Users className="w-4 h-4" /> },
     { href: '/admin/inventory', label: 'Inventory', icon: <List className="w-4 h-4" /> },
     { href: '/admin/community', label: 'Community', icon: <Handshake className="w-4 h-4" /> },
+    { href: '/admin/uploads', label: 'Uploads', icon: <UploadCloud className="w-4 h-4" /> },
     { href: '/admin/scans', label: 'Scans', icon: <Image className="w-4 h-4" /> },
     { href: '/admin/logs', label: 'Logs', icon: <BookText className="w-4 h-4" /> },
     { href: '/admin/foods', label: 'Foods', icon: <Wheat className="w-4 h-4" /> },

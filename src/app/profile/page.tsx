@@ -12,6 +12,8 @@ import { UserNavbar } from '@/components/layout/UserNavbar';
 import { AdminNavbar } from '@/components/layout/AdminNavbar';
 import { Footer } from '@/components/layout/Footer';
 
+export const dynamic = 'force-dynamic';
+
 const FormWrapper = ({ children }: { children: React.ReactNode }) => (
     <Card className="border-2 border-border shadow-xl rounded-none bg-card p-8 max-w-3xl mx-auto">
         {children}
