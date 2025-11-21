@@ -24,7 +24,7 @@ const ActionButton = ({ href, children }: { href: string, children: React.ReactN
 
 const DeleteButton = ({ id }: { id: string }) => (
     <form action={deleteInventoryItem.bind(null, id)}>
-        <Button variant="destructive" size="sm" type="submit" className="border-2 border-border rounded-none shadow-sm hover:shadow-md">
+        <Button variant="outline" size="sm" type="submit" className="border-2 border-destructive text-destructive rounded-none shadow-sm hover:shadow-md hover:bg-destructive hover:text-destructive-foreground">
             <Trash2 className="w-4 h-4" />
         </Button>
     </form>

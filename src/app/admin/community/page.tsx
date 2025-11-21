@@ -52,7 +52,7 @@ export default async function AdminCommunityPage() {
                                     </td>
                                     <td className="p-4 flex justify-end gap-2">
                                         <form action={deleteCommunityPost.bind(null, post.id)}>
-                                            <Button variant="destructive" size="sm" type="submit" className="border-2 border-border rounded-none">
+                                            <Button variant="outline" size="sm" type="submit" className="border-2 border-destructive text-destructive rounded-none hover:bg-destructive hover:text-destructive-foreground">
                                                 <Trash2 className="w-4 h-4" />
                                             </Button>
                                         </form>
