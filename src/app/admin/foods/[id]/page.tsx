@@ -1,8 +1,6 @@
 import Link from "next/link";
 import { Button } from "@/components/retroui/Button";
 import { getFoodById, updateFoodReference } from "@/app/actions/admin-actions";
-import { AdminNavbar } from "@/components/layout/AdminNavbar";
-import { Footer } from "@/components/layout/Footer";
 import { FormInput } from "@/components/ui/FormInput";
 import { ArrowLeft, Save, Database } from "lucide-react";
 
@@ -13,10 +11,7 @@ export default async function EditFoodPage({ params }: { params: { id: string } 
     if (!food) return <div>Food not found</div>;
 
     return (
-        <div className="min-h-screen bg-background font-sans flex flex-col">
-            <AdminNavbar />
-
-            <main className="container mx-auto p-4 md:p-8 flex-1 flex justify-center items-center">
+        <div className="flex justify-center items-center">
                 <div className="w-full max-w-lg">
                     <div className="mb-6 flex justify-between items-center">
                         <Link href="/admin/foods">
@@ -63,8 +58,6 @@ export default async function EditFoodPage({ params }: { params: { id: string } 
                         </form>
                     </div>
                 </div>
-            </main>
-            <Footer />
         </div>
     );
 }

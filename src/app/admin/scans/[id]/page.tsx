@@ -1,8 +1,6 @@
 import Link from "next/link";
 import { Button } from "@/components/retroui/Button";
 import { getScanById, processScan } from "@/app/actions/admin-actions";
-import { AdminNavbar } from "@/components/layout/AdminNavbar";
-import { Footer } from "@/components/layout/Footer";
 import { FormInput } from "@/components/ui/FormInput";
 import { ArrowLeft, CheckCircle, Camera } from "lucide-react";
 
@@ -13,10 +11,7 @@ export default async function ProcessScanPage({ params }: { params: { id: string
     if (!scan) return <div>Scan not found</div>;
 
     return (
-        <div className="min-h-screen bg-background font-sans flex flex-col">
-            <AdminNavbar />
-
-            <main className="container mx-auto p-4 md:p-8 flex-1 flex justify-center items-center">
+        <div className="flex justify-center items-center">
                 <div className="w-full max-w-5xl grid md:grid-cols-2 gap-8">
 
                     {/* LEFT: The Image Preview */}
@@ -81,8 +76,6 @@ export default async function ProcessScanPage({ params }: { params: { id: string
                         </form>
                     </div>
                 </div>
-            </main>
-            <Footer />
         </div>
     );
 }
