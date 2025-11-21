@@ -28,7 +28,7 @@ Set the following environment variables in your DigitalOcean App Platform:
    - Connect your GitHub/GitLab repository to DigitalOcean App Platform
 
 2. **Configure Build Settings**
-   - Build Command: `npm run build`
+   - Build Command: `npm run build` (automatically runs `prisma generate`)
    - Run Command: `npm start`
    - Node Version: 20.x or later
 
@@ -36,11 +36,9 @@ Set the following environment variables in your DigitalOcean App Platform:
    - Add all required environment variables in the App Settings
    - Reference the managed database using: `${dev-db-692301.DATABASE_URL}`
 
-4. **Database Migrations**
-   - Run Prisma migrations after deployment:
-   ```bash
-   npx prisma migrate deploy
-   ```
+4. **Database Setup**
+   - The `npm run build` command automatically generates Prisma Client
+   - Run migrations as a separate step (see Post-Deployment)
 
 5. **Deploy**
    - Push to your main branch to trigger automatic deployment
@@ -48,20 +46,29 @@ Set the following environment variables in your DigitalOcean App Platform:
 
 ## Post-Deployment
 
-1. Run database migrations:
+1. Run database migrations (required):
    ```bash
-   npx prisma migrate deploy
+   npm run prisma:migrate
+   ```
+   Or use the setup script:
+   ```bash
+   npm run db:setup
    ```
 
-2. Generate Prisma Client:
-   ```bash
-   npx prisma generate
-   ```
-
-3. (Optional) Seed the database:
+2. (Optional) Seed the database:
    ```bash
    npm run prisma:seed
    ```
+
+## Available Scripts
+
+- `npm install` - Automatically runs `prisma generate` after install (via postinstall)
+- `npm run build` - Generates Prisma Client and builds Next.js app
+- `npm run dev` - Generates Prisma Client and starts dev server
+- `npm run prisma:migrate` - Deploys database migrations (production)
+- `npm run prisma:migrate:dev` - Creates and applies migrations (development)
+- `npm run db:setup` - Generates client and runs migrations
+- `npm run prisma:studio` - Opens Prisma Studio for database management
 
 ## Notes
 
