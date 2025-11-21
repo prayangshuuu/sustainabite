@@ -1,23 +1,32 @@
 // src/app/scanner/page.tsx
 "use client";
 
-import { useState, useTransition } from 'react';
+import { useState, useTransition, useEffect } from 'react';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Button } from '@/components/retroui/Button';
 import { Card } from '@/components/retroui/Card';
-import { UploadCloud, Trash2, Loader, CheckCircle } from 'lucide-react';
+import { UploadCloud, Trash2, Loader, CheckCircle, AlertTriangle } from 'lucide-react';
 import { UserNavbar } from '@/components/layout/UserNavbar';
 import { Footer } from '@/components/layout/Footer';
-import { useOCRProcessor, OCRResult } from '@/components/inventory/OCRProcessor';
+import { useOCRProcessor, ParsedLine } from '@/components/inventory/OCRProcessor';
 import { addMultipleToInventory } from '@/app/actions/ocr-actions';
+import { getSystemSettings } from '@/app/actions/admin-actions';
 import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
+import { format } from 'date-fns';
+
+type EditableItem = ParsedLine & { isSelected: boolean };
 
 export default function ScannerPage() {
     const { isProcessing, progress, processImage } = useOCRProcessor();
-    const [detectedItems, setDetectedItems] = useState<OCRResult[]>([]);
+    const [detectedItems, setDetectedItems] = useState<EditableItem[]>([]);
     const [isSaving, startSavingTransition] = useTransition();
+    const [settings, setSettings] = useState({ enableOptionalOcrItems: true });
     const router = useRouter();
+
+    useEffect(() => {
+        getSystemSettings().then(setSettings);
+    }, []);
 
     const handleFileDrop = async (files: FileList | null) => {
         const file = files?.[0];
@@ -26,38 +35,49 @@ export default function ScannerPage() {
         setDetectedItems([]);
         toast.info("Scanning receipt...", { description: "This may take a moment." });
         const results = await processImage(file);
+        
         if (results.length > 0) {
-            setDetectedItems(results.map(item => ({ ...item, isSelected: true }))); // Select all by default
-            toast.success("Scan Complete!", { description: `${results.length} potential items detected.` });
+            // Show all items for review - no auto-add
+            const allItems = settings.enableOptionalOcrItems 
+                ? results 
+                : results.filter(item => item.isExactMatch);
+            
+            setDetectedItems(allItems.map(item => ({ ...item, isSelected: false })));
+            
+            const matchedCount = results.filter(item => item.isExactMatch).length;
+            toast.success("Scan Complete!", {
+                description: `${results.length} items detected. ${matchedCount} matched in database. Review and select items to add.`,
+            });
         } else {
             toast.error("Scan Failed", { description: "Could not detect any known items." });
         }
     };
 
-    const handleItemChange = (index: number, field: keyof OCRResult, value: string | number | boolean) => {
+    const handleItemChange = (index: number, field: keyof EditableItem, value: any) => {
         const newItems = [...detectedItems];
-        (newItems[index] as any)[field] = value;
+        // Special handling for expiryDate to ensure it's a Date object
+        if (field === 'expiryDate' && typeof value === 'string') {
+            newItems[index][field] = new Date(value);
+        } else {
+            (newItems[index] as any)[field] = value;
+        }
         setDetectedItems(newItems);
-    };
-
-    const handleRemoveItem = (index: number) => {
-        setDetectedItems(detectedItems.filter((_, i) => i !== index));
     };
 
     const handleSaveToInventory = () => {
         startSavingTransition(async () => {
             const itemsToSave = detectedItems
-                .filter(item => (item as any).isSelected)
+                .filter(item => item.isSelected)
                 .map(item => ({
-                    name: item.name,
-                    category: item.category,
+                    name: item.matchedName!,
+                    category: item.matchedCategory!,
                     quantity: Number(item.quantity),
-                    expiry: Number(item.expiry),
-                    unit: 'pcs', // Default unit
+                    expiryDate: new Date(item.expiryDate!),
+                    unit: item.unit || 'pcs',
                 }));
 
             if (itemsToSave.length === 0) {
-                toast.error("No items selected", { description: "Please select items to add to your inventory." });
+                toast.error("No items selected");
                 return;
             }
 
@@ -73,19 +93,15 @@ export default function ScannerPage() {
             <main className="container mx-auto p-4 md:p-8 flex-1">
                 <PageHeader
                     title="Receipt Scanner"
-                    subtitle="Upload a receipt to automatically add multiple items to your inventory."
+                    subtitle="Upload a receipt to automatically add items to your inventory."
                 />
 
                 {!isProcessing && detectedItems.length === 0 && (
-                    <Card 
-                        onDragOver={(e) => e.preventDefault()}
-                        onDrop={(e) => { e.preventDefault(); handleFileDrop(e.dataTransfer.files); }}
-                        className="border-2 border-dashed border-muted p-12 flex flex-col items-center justify-center rounded-none text-center"
-                    >
+                    <Card onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); handleFileDrop(e.dataTransfer.files); }} className="border-2 border-dashed border-muted p-12 flex flex-col items-center justify-center rounded-none text-center">
                         <UploadCloud className="w-16 h-16 text-muted-foreground mb-4" />
                         <h3 className="font-head text-2xl font-bold text-foreground">Drag & Drop Your Receipt</h3>
                         <p className="text-muted-foreground mt-2">or</p>
-                        <Button asChild className="mt-4 border-2 border-border rounded-none font-bold bg-primary text-primary-foreground shadow-md hover:shadow-lg transition-all">
+                        <Button asChild className="mt-4 border-2 border-border rounded-none font-bold bg-primary text-primary-foreground shadow-md">
                             <label htmlFor="file-upload">Browse Files</label>
                         </Button>
                         <input id="file-upload" type="file" className="sr-only" onChange={(e) => handleFileDrop(e.target.files)} accept="image/*" />
@@ -96,7 +112,7 @@ export default function ScannerPage() {
                     <Card className="border-2 border-border shadow-xl rounded-none bg-card p-8 max-w-2xl mx-auto text-center">
                         <h3 className="font-head text-2xl font-bold">Scanning...</h3>
                         <p className="text-muted-foreground mb-4">Analyzing your receipt, please wait.</p>
-                        <div className="w-full bg-muted/20 border-2 border-border mt-3"><div className="bg-primary h-4 transition-all duration-300" style={{ width: `${progress}%` }}></div></div>
+                        <div className="w-full bg-muted/20 border-2 border-border mt-3"><div className="bg-primary h-4" style={{ width: `${progress}%` }}></div></div>
                         <p className="text-sm font-bold mt-2">{progress}%</p>
                     </Card>
                 )}
@@ -105,30 +121,54 @@ export default function ScannerPage() {
                     <div className="space-y-6">
                         <Card className="border-2 border-border shadow-xl rounded-none bg-card p-0">
                             <div className="p-4 border-b-2 border-border">
-                                <h3 className="font-head font-bold text-xl">Review Detected Items</h3>
-                                <p className="text-muted-foreground text-sm">Edit items and select which ones to add to your inventory.</p>
+                                <h3 className="font-head font-bold text-xl flex items-center gap-2"><AlertTriangle className="w-5 h-5 text-yellow-500" /> Review Detected Items</h3>
+                                <p className="text-muted-foreground text-sm">Confirm or edit the details for these items before adding them to your inventory.</p>
                             </div>
                             <div className="overflow-x-auto">
                                 <table className="w-full">
                                     <thead className="bg-muted/10 border-b-2 border-border">
                                         <tr>
-                                            <th className="p-3 w-12 text-center"><input type="checkbox" checked={detectedItems.every(i => (i as any).isSelected)} onChange={(e) => setDetectedItems(detectedItems.map(i => ({...i, isSelected: e.target.checked})))} /></th>
+                                            <th className="p-3 w-12 text-center"><input type="checkbox" checked={detectedItems.every(i => i.isSelected)} onChange={(e) => setDetectedItems(detectedItems.map(i => ({...i, isSelected: e.target.checked})))} /></th>
                                             <th className="p-3 font-bold uppercase text-sm text-muted-foreground text-left">Item Name</th>
                                             <th className="p-3 font-bold uppercase text-sm text-muted-foreground text-left">Category</th>
                                             <th className="p-3 font-bold uppercase text-sm text-muted-foreground text-center">Qty</th>
-                                            <th className="p-3 font-bold uppercase text-sm text-muted-foreground text-center">Expiry (Days)</th>
+                                            <th className="p-3 font-bold uppercase text-sm text-muted-foreground text-center">Expiry Date</th>
                                             <th className="p-3"></th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         {detectedItems.map((item, index) => (
-                                            <tr key={index} className={`border-b-2 border-border/20 last:border-b-0 ${(item as any).isSelected ? 'bg-card' : 'bg-muted/20'}`}>
-                                                <td className="p-2 text-center"><input type="checkbox" checked={(item as any).isSelected} onChange={(e) => handleItemChange(index, 'isSelected', e.target.checked)} /></td>
-                                                <td className="p-2"><input value={item.name} onChange={(e) => handleItemChange(index, 'name', e.target.value)} className={`w-full bg-transparent p-2 border-2 rounded-none ${item.isMatch ? 'border-transparent' : 'border-dashed border-yellow-500'}`} /></td>
-                                                <td className="p-2"><input value={item.category} onChange={(e) => handleItemChange(index, 'category', e.target.value)} className="w-full bg-transparent p-2 border-2 border-transparent focus:border-border focus:outline-none rounded-none" /></td>
+                                            <tr 
+                                                key={item.id} 
+                                                className={`border-b-2 border-border/20 last:border-b-0 ${
+                                                    item.isExactMatch 
+                                                        ? 'bg-accent/20 border-l-4 border-l-primary' 
+                                                        : item.isSelected 
+                                                            ? 'bg-card' 
+                                                            : 'bg-muted/20'
+                                                }`}
+                                            >
+                                                <td className="p-2 text-center"><input type="checkbox" checked={item.isSelected} onChange={(e) => handleItemChange(index, 'isSelected', e.target.checked)} /></td>
+                                                <td className="p-2">
+                                                    <div className="flex items-center gap-2">
+                                                        {item.isExactMatch && (
+                                                            <CheckCircle className="w-4 h-4 text-primary flex-shrink-0" />
+                                                        )}
+                                                        <input 
+                                                            value={item.matchedName || item.name} 
+                                                            onChange={(e) => handleItemChange(index, 'matchedName', e.target.value)} 
+                                                            className={`w-full bg-transparent p-2 border-2 rounded-none ${
+                                                                item.isExactMatch 
+                                                                    ? 'border-primary/30' 
+                                                                    : 'border-dashed border-yellow-500'
+                                                            }`} 
+                                                        />
+                                                    </div>
+                                                </td>
+                                                <td className="p-2"><input value={item.matchedCategory || ''} onChange={(e) => handleItemChange(index, 'matchedCategory', e.target.value)} className="w-full bg-transparent p-2 border-2 border-transparent focus:border-border focus:outline-none rounded-none" /></td>
                                                 <td className="p-2"><input type="number" value={item.quantity} onChange={(e) => handleItemChange(index, 'quantity', Number(e.target.value))} className="w-20 text-center bg-transparent p-2 border-2 border-transparent focus:border-border focus:outline-none rounded-none" /></td>
-                                                <td className="p-2"><input type="number" value={item.expiry} onChange={(e) => handleItemChange(index, 'expiry', Number(e.target.value))} className="w-20 text-center bg-transparent p-2 border-2 border-transparent focus:border-border focus:outline-none rounded-none" /></td>
-                                                <td className="p-2 text-right"><Button variant="destructive" size="icon" onClick={() => handleRemoveItem(index)} className="border-2 border-border rounded-none"><Trash2 className="w-4 h-4" /></Button></td>
+                                                <td className="p-2"><input type="date" value={item.expiryDate ? format(item.expiryDate, 'yyyy-MM-dd') : ''} onChange={(e) => handleItemChange(index, 'expiryDate', e.target.value)} className="w-36 text-center bg-transparent p-2 border-2 border-transparent focus:border-border focus:outline-none rounded-none" /></td>
+                                                <td className="p-2 text-right"><Button variant="outline" size="icon" onClick={() => setDetectedItems(detectedItems.filter((_, i) => i !== index))} className="border-2 border-destructive text-destructive rounded-none hover:bg-destructive hover:text-destructive-foreground"><Trash2 className="w-4 h-4" /></Button></td>
                                             </tr>
                                         ))}
                                     </tbody>

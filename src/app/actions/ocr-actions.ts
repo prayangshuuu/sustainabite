@@ -17,7 +17,6 @@ export async function getMasterFoodList() {
             typicalExpiry: true,
         },
     });
-    // Convert to a plain object to ensure it's serializable for client components
     return foods.map(food => ({
         name: food.name,
         category: food.category,
@@ -39,25 +38,52 @@ export async function logScanResult(scanId: string, rawText: string, parsedItems
     });
 }
 
+interface ScannedItem {
+    name: string;
+    category: string;
+    quantity: number;
+    expiryDate: Date;
+    unit: string;
+}
+
 /**
  * A new action to add multiple items from the reviewed OCR results to inventory.
+ * This action now intelligently merges with existing inventory items.
  */
-export async function addMultipleToInventory(items: { name: string; category: string; quantity: number; expiry: number }[]) {
+export async function addMultipleToInventory(items: ScannedItem[]) {
     const session = await getSession();
     if (!session?.userId) throw new Error("Unauthorized");
 
-    const itemsToCreate = items.map(item => ({
-        userId: session.userId!,
-        name: item.name,
-        category: item.category,
-        quantity: item.quantity,
-        unit: 'pcs', // Default unit for scanned items
-        expiryDate: addDays(new Date(), item.expiry),
-    }));
+    for (const item of items) {
+        const existingItem = await prisma.inventoryItem.findFirst({
+            where: {
+                userId: session.userId,
+                name: { equals: item.name, mode: 'insensitive' },
+            },
+        });
 
-    await prisma.inventoryItem.createMany({
-        data: itemsToCreate,
-    });
+        if (existingItem) {
+            await prisma.inventoryItem.update({
+                where: { id: existingItem.id },
+                data: {
+                    quantity: existingItem.quantity + item.quantity,
+                    // Use the later expiry date when merging
+                    expiryDate: item.expiryDate > existingItem.expiryDate ? item.expiryDate : existingItem.expiryDate,
+                },
+            });
+        } else {
+            await prisma.inventoryItem.create({
+                data: {
+                    userId: session.userId,
+                    name: item.name,
+                    category: item.category,
+                    quantity: item.quantity,
+                    unit: item.unit,
+                    expiryDate: item.expiryDate,
+                },
+            });
+        }
+    }
 
     revalidatePath("/inventory");
     revalidatePath("/dashboard");

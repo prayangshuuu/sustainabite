@@ -37,7 +37,7 @@ import { User, InventoryItem, ConsumptionLog, Resource, CommunityPost } from "@p
 import dynamic from "next/dynamic";
 import { toast } from "sonner";
 import { formatDistanceToNowStrict } from "date-fns";
-import { useOCRProcessor, OCRResult } from "@/components/inventory/OCRProcessor";
+import { useOCRProcessor, ParsedLine } from "@/components/inventory/OCRProcessor";
 
 const LocationMap = dynamic(
     () => import("@/components/share/LocationMap").then((mod) => mod.LocationMap),
@@ -129,7 +129,7 @@ export default function DashboardPageClient({
     const [isPending, startTransition] = useTransition();
     const { isProcessing, progress, processImage } = useOCRProcessor();
     const fileInputRef = useRef<HTMLInputElement>(null);
-    const [detectedItems, setDetectedItems] = useState<(OCRResult & { isSelected?: boolean })[]>([]);
+    const [detectedItems, setDetectedItems] = useState<(ParsedLine & { isSelected?: boolean })[]>([]);
     const [quickAddCategory, setQuickAddCategory] = useState("Other");
 
     const expiryDate = activeClaim
@@ -166,10 +166,11 @@ export default function DashboardPageClient({
         const results = await processImage(file);
         if (results.length > 0) {
             setDetectedItems(
-                results.map((item) => ({ ...item, isSelected: true }))
+                results.map((item) => ({ ...item, isSelected: false }))
             );
+            const matchedCount = results.filter(item => item.isExactMatch).length;
             toast.success("Scan Complete!", {
-                description: `${results.length} items detected for review.`,
+                description: `${results.length} items detected. ${matchedCount} matched in database. Review and select items to add.`,
             });
         } else {
             toast.error("Scan Failed", {
@@ -183,11 +184,11 @@ export default function DashboardPageClient({
             const itemsToSave = detectedItems
                 .filter((item) => item.isSelected)
                 .map((item) => ({
-                    name: item.name,
-                    category: item.category,
+                    name: item.matchedName || item.name,
+                    category: item.matchedCategory || "Other",
                     quantity: Number(item.quantity),
-                    expiry: Number(item.expiry),
-                    unit: "pcs",
+                    expiryDate: item.expiryDate || new Date(Date.now() + (item.matchedExpiryDays || 7) * 24 * 60 * 60 * 1000),
+                    unit: item.unit || "pcs",
                 }));
 
             if (itemsToSave.length === 0) {
@@ -299,8 +300,8 @@ export default function DashboardPageClient({
                                                     )
                                                 }
                                                 disabled={isPending}
-                                                variant="destructive"
-                                                className="w-full h-14 border-2 border-border rounded-none font-bold shadow-lg text-lg"
+                                                variant="outline"
+                                                className="w-full h-14 border-2 border-destructive text-destructive rounded-none font-bold shadow-lg text-lg hover:bg-destructive hover:text-destructive-foreground"
                                             >
                                                 <XCircle className="w-5 h-5 mr-2" />
                                                 Release
@@ -491,7 +492,7 @@ export default function DashboardPageClient({
                                             key={index}
                                             className="flex items-center gap-2 text-sm p-2 rounded-none"
                                             style={{
-                                                backgroundColor: item.isMatch
+                                                backgroundColor: item.isExactMatch
                                                     ? "var(--accent)"
                                                     : "transparent",
                                             }}
@@ -507,20 +508,20 @@ export default function DashboardPageClient({
                                                 }}
                                             />
                                             <input
-                                                value={item.name}
+                                                value={item.matchedName || item.name}
                                                 onChange={(e) => {
                                                     const newItems = [...detectedItems];
-                                                    newItems[index].name = e.target.value;
+                                                    newItems[index].matchedName = e.target.value;
                                                     setDetectedItems(newItems);
                                                 }}
                                                 className={`flex-1 bg-transparent p-1 border-2 rounded-none ${
-                                                    item.isMatch
+                                                    item.isExactMatch
                                                         ? "border-transparent"
                                                         : "border-dashed border-yellow-500"
                                                 }`}
                                             />
                                             <span className="text-muted-foreground w-24">
-                                                {item.category}
+                                                {item.matchedCategory || "Other"}
                                             </span>
                                         </div>
                                     ))}

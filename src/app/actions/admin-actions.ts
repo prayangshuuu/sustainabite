@@ -9,7 +9,6 @@ import { Role } from "@prisma/client";
 import { addDays } from "date-fns";
 
 // --- USER ACTIONS ---
-// ... (existing user actions)
 export async function createUserByAdmin(formData: FormData) {
     const fullName = formData.get("fullName") as string;
     const email = formData.get("email") as string;
@@ -49,7 +48,6 @@ export async function deleteUser(userId: string) {
 }
 
 // --- INVENTORY ACTIONS ---
-// ... (existing inventory actions)
 export async function createInventoryItemByAdmin(formData: FormData) {
     const userId = formData.get("userId") as string;
     const name = formData.get("name") as string;
@@ -83,42 +81,51 @@ export async function deleteInventoryItem(itemId: string) {
 }
 
 // --- COMMUNITY POST ACTIONS (FOR ADMIN) ---
-
 export async function createCommunityPost(formData: FormData) {
-    // Implementation for admin to create a post
-    // ... (similar to donateItem but without inventory interaction)
     revalidatePath("/admin/community");
     redirect("/admin/community");
 }
-
 export async function updateCommunityPost(formData: FormData) {
     const id = formData.get("id") as string;
     const title = formData.get("title") as string;
     const description = formData.get("description") as string;
     const status = formData.get("status") as string;
-    // ... other fields
-    
     if (!id || !title || !status) throw new Error("Required fields are missing.");
-
     await prisma.communityPost.update({
         where: { id },
-        data: { title, description, status /* ... other fields */ },
+        data: { title, description, status },
     });
-
     revalidatePath("/admin/community");
     revalidatePath(`/admin/community/edit/${id}`);
     redirect("/admin/community");
 }
-
 export async function deleteCommunityPost(postId: string) {
     if (!postId) throw new Error("Post ID is required");
     await prisma.communityPost.delete({ where: { id: postId } });
     revalidatePath("/admin/community");
 }
 
+// --- SYSTEM SETTINGS ---
+export async function getSystemSettings() {
+    let settings = await prisma.systemSettings.findFirst();
+    if (!settings) {
+        settings = await prisma.systemSettings.create({
+            data: { enableOptionalOcrItems: true },
+        });
+    }
+    return settings;
+}
+export async function updateSystemSettings(formData: FormData) {
+    const enableOptionalOcrItems = formData.get('enableOptionalOcrItems') === 'on';
+    const settings = await getSystemSettings();
+    await prisma.systemSettings.update({
+        where: { id: settings.id },
+        data: { enableOptionalOcrItems },
+    });
+    revalidatePath('/admin/settings');
+}
 
 // --- OTHER ACTIONS ---
-// ... (all other existing scan, log, food, resource actions)
 export async function createScanByAdmin(formData: FormData) {
     const userId = formData.get("userId") as string;
     const imageUrl = formData.get("imageUrl") as string;

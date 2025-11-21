@@ -150,3 +150,10 @@ model RecipeTried {
   @@index([userId])
   @@index([triedAt])
 }
+
+model SystemSettings {
+  id                    String   @id @default(uuid())
+  enableOptionalOcrItems Boolean  @default(true)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+}

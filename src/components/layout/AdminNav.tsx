@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Users, Image, BookText, Wheat, BookOpen, List, Handshake, ChefHat } from 'lucide-react';
+import { Home, Users, Image, BookText, Wheat, BookOpen, List, Handshake, Settings } from 'lucide-react';
 
 const navItems = [
     { href: '/admin', label: 'Dashboard', icon: <Home className="w-4 h-4" /> },
@@ -14,7 +14,7 @@ const navItems = [
     { href: '/admin/logs', label: 'Logs', icon: <BookText className="w-4 h-4" /> },
     { href: '/admin/foods', label: 'Foods', icon: <Wheat className="w-4 h-4" /> },
     { href: '/admin/resources', label: 'Resources', icon: <BookOpen className="w-4 h-4" /> },
-    { href: '/admin/recipes', label: 'Recipes', icon: <ChefHat className="w-4 h-4" /> },
+    { href: '/admin/settings', label: 'Settings', icon: <Settings className="w-4 h-4" /> },
 ];
 
 export function AdminNav() {
@@ -27,13 +27,13 @@ export function AdminNav() {
                     const isActive = pathname.startsWith(item.href) && (item.href !== '/admin' || pathname === '/admin');
                     return (
                         <Link key={item.href} href={item.href}>
-                            <button
+                            <button 
                                 className={`
                                     flex items-center gap-2 px-4 py-2 border-2 border-border rounded-none font-bold text-sm transition-all
-                                    ${isActive
-                                    ? 'bg-primary text-primary-foreground shadow-sm'
-                                    : 'bg-background text-foreground hover:bg-muted'
-                                }
+                                    ${isActive 
+                                        ? 'bg-primary text-primary-foreground shadow-sm' 
+                                        : 'bg-background text-foreground hover:bg-muted'
+                                    }
                                 `}
                             >
                                 {item.icon}
