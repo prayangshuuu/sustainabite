@@ -8,9 +8,10 @@ import { redirect } from "next/navigation";
 
 export async function updateUserProfile(formData: FormData) {
     const session = await getSession();
-    if (!session?.userId) {
+    if (!session?.userId || typeof session.userId !== 'string') {
         redirect('/login');
     }
+    const userId = session.userId as string;
 
     const fullName = formData.get("fullName") as string;
     const householdSize = Number(formData.get("householdSize"));
@@ -22,7 +23,7 @@ export async function updateUserProfile(formData: FormData) {
     }
 
     await prisma.user.update({
-        where: { id: session.userId },
+        where: { id: userId },
         data: {
             fullName,
             householdSize,

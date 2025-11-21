@@ -10,7 +10,8 @@ import { subHours } from 'date-fns';
 // ... (donateItem, getAvailablePosts, claimItem, getMyClaims, confirmReception functions remain the same)
 export async function donateItem(formData: FormData) {
     const session = await getSession();
-    if (!session?.userId) throw new Error("Unauthorized");
+    if (!session?.userId || typeof session.userId !== 'string') throw new Error("Unauthorized");
+    const userId = session.userId as string;
     const inventoryItemId = formData.get("inventoryItemId") as string;
     const quantityToDonate = parseInt(formData.get("quantity") as string, 10);
     const pickupNote = formData.get("pickupNote") as string;
@@ -21,7 +22,7 @@ export async function donateItem(formData: FormData) {
         throw new Error("Missing or invalid fields for donation.");
     }
     const itemToDonate = await prisma.inventoryItem.findUnique({
-        where: { id: inventoryItemId, userId: session.userId },
+        where: { id: inventoryItemId, userId: userId },
     });
     if (!itemToDonate) throw new Error("Item not found in your inventory.");
     if (quantityToDonate > itemToDonate.quantity) throw new Error("Cannot donate more than you have.");
@@ -38,7 +39,7 @@ export async function donateItem(formData: FormData) {
                 longitude,
                 addressText,
                 pickupNote,
-                donorId: session.userId,
+                donorId: userId,
             },
         });
         if (quantityToDonate < itemToDonate.quantity) {
@@ -69,9 +70,10 @@ export async function getAvailablePosts() {
 }
 export async function claimItem(postId: string): Promise<{ success: boolean; error?: string; claimedItemId?: string }> {
     const session = await getSession();
-    if (!session?.userId) {
+    if (!session?.userId || typeof session.userId !== 'string') {
         return { success: false, error: "You must be logged in to claim an item." };
     }
+    const userId = session.userId as string;
     const post = await prisma.communityPost.findUnique({ where: { id: postId } });
     if (!post) {
         return { success: false, error: "This item could not be found. It may have been deleted." };
@@ -79,14 +81,14 @@ export async function claimItem(postId: string): Promise<{ success: boolean; err
     if (post.status !== "AVAILABLE") {
         return { success: false, error: "Sorry, this item has already been claimed by someone else." };
     }
-    if (post.donorId === session.userId) {
+    if (post.donorId === userId) {
         return { success: false, error: "You cannot claim your own item." };
     }
     await prisma.communityPost.update({
         where: { id: postId },
         data: {
             status: "CLAIMED",
-            receiverId: session.userId,
+            receiverId: userId,
             updatedAt: new Date(),
         },
     });
@@ -96,19 +98,21 @@ export async function claimItem(postId: string): Promise<{ success: boolean; err
 }
 export async function getMyClaims() {
     const session = await getSession();
-    if (!session?.userId) redirect("/login");
+    if (!session?.userId || typeof session.userId !== 'string') redirect("/login");
+    const userId = session.userId as string;
     return await prisma.communityPost.findMany({
-        where: { receiverId: session.userId, status: "CLAIMED" },
+        where: { receiverId: userId, status: "CLAIMED" },
         orderBy: { updatedAt: 'desc' },
     });
 }
 export async function confirmReception(postId: string): Promise<{ success: boolean; error?: string }> {
     const session = await getSession();
-    if (!session?.userId) {
+    if (!session?.userId || typeof session.userId !== 'string') {
         return { success: false, error: "You must be logged in." };
     }
+    const userId = session.userId as string;
     const post = await prisma.communityPost.findUnique({
-        where: { id: postId, receiverId: session.userId },
+        where: { id: postId, receiverId: userId },
     });
     if (!post) {
         return { success: false, error: "Claimed item not found." };
@@ -116,7 +120,7 @@ export async function confirmReception(postId: string): Promise<{ success: boole
     await prisma.$transaction([
         prisma.inventoryItem.create({
             data: {
-                userId: session.userId,
+                userId: userId,
                 name: post.title,
                 quantity: post.quantity,
                 unit: post.unit,
@@ -139,12 +143,13 @@ export async function confirmReception(postId: string): Promise<{ success: boole
  */
 export async function releaseClaimByUser(postId: string): Promise<{ success: boolean; error?: string }> {
     const session = await getSession();
-    if (!session?.userId) {
+    if (!session?.userId || typeof session.userId !== 'string') {
         return { success: false, error: "You must be logged in." };
     }
+    const userId = session.userId as string;
 
     const post = await prisma.communityPost.findUnique({
-        where: { id: postId, receiverId: session.userId },
+        where: { id: postId, receiverId: userId },
     });
 
     if (!post) {

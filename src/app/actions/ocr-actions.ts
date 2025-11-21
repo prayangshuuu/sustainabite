@@ -52,12 +52,13 @@ interface ScannedItem {
  */
 export async function addMultipleToInventory(items: ScannedItem[]) {
     const session = await getSession();
-    if (!session?.userId) throw new Error("Unauthorized");
+    if (!session?.userId || typeof session.userId !== 'string') throw new Error("Unauthorized");
+    const userId = session.userId as string;
 
     for (const item of items) {
         const existingItem = await prisma.inventoryItem.findFirst({
             where: {
-                userId: session.userId,
+                userId: userId,
                 name: { equals: item.name, mode: 'insensitive' },
             },
         });
@@ -74,7 +75,7 @@ export async function addMultipleToInventory(items: ScannedItem[]) {
         } else {
             await prisma.inventoryItem.create({
                 data: {
-                    userId: session.userId,
+                    userId: userId,
                     name: item.name,
                     category: item.category,
                     quantity: item.quantity,

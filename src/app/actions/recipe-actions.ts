@@ -16,12 +16,13 @@ const ai = new GoogleGenAI({});
 
 export async function generateRecipes() {
     const session = await getSession();
-    if (!session?.userId) {
+    if (!session?.userId || typeof session.userId !== 'string') {
         throw new Error("Unauthorized: You must be logged in to generate recipes.");
     }
+    const userId = session.userId as string;
 
     const inventory = await prisma.inventoryItem.findMany({
-        where: { userId: session.userId },
+        where: { userId: userId },
         orderBy: { expiryDate: 'asc' },
     });
 
@@ -90,7 +91,7 @@ export async function generateRecipes() {
                 recipes.map((recipe: any) =>
                     (prisma as any).generatedRecipe.create({
                         data: {
-                            userId: session.userId,
+                            userId: userId,
                             title: recipe.title,
                             difficulty: recipe.difficulty,
                             time: recipe.time,
@@ -129,14 +130,15 @@ export async function generateRecipes() {
 
 export async function markRecipeAsTried(recipeId: string) {
     const session = await getSession();
-    if (!session?.userId) {
+    if (!session?.userId || typeof session.userId !== 'string') {
         throw new Error("Unauthorized: You must be logged in.");
     }
+    const userId = session.userId as string;
 
     try {
         // Check if recipe exists and belongs to user
         const recipe = await (prisma as any).generatedRecipe.findUnique({
-            where: { id: recipeId, userId: session.userId },
+            where: { id: recipeId, userId: userId },
         });
 
         if (!recipe) {
@@ -155,7 +157,7 @@ export async function markRecipeAsTried(recipeId: string) {
         // Mark as tried
         await (prisma as any).recipeTried.create({
             data: {
-                userId: session.userId,
+                userId: userId,
                 generatedRecipeId: recipeId,
             },
         });
@@ -173,13 +175,14 @@ export async function markRecipeAsTried(recipeId: string) {
 
 export async function getUserRecipeHistory() {
     const session = await getSession();
-    if (!session?.userId) {
+    if (!session?.userId || typeof session.userId !== 'string') {
         throw new Error("Unauthorized: You must be logged in.");
     }
+    const userId = session.userId as string;
 
     try {
         const recipes = await (prisma as any).generatedRecipe.findMany({
-            where: { userId: session.userId },
+            where: { userId: userId },
             include: {
                 triedRecipe: true,
             },
