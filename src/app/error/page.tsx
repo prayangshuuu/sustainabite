@@ -13,13 +13,15 @@ export default function ErrorPage({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const errorMessage = error?.message || "An unexpected error occurred. Please try again.";
+  
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
       <div className="max-w-md w-full text-center space-y-6">
         <ErrorDisplay
           statusCode={500}
           title="Something Went Wrong"
-          message={error.message || "An unexpected error occurred. Please try again."}
+          message={errorMessage}
         />
         <div className="flex gap-4 justify-center">
           <Button
