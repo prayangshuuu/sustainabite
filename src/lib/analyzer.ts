@@ -166,6 +166,14 @@ export function generateConsumptionAnalysis(
               .slice(0, 5)
         : [];
 
+    const expirationRiskSummary = includeWastePrediction
+        ? {
+              highRiskCount: wasteRiskItems.filter(
+                  (item) => item.daysToExpiry <= config.wasteWindowStartDays
+              ).length,
+          }
+        : { highRiskCount: 0 };
+
     const dayLabels = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
     const weeklyHighlights: string[] = [];
     if (includeTrends) {
@@ -229,14 +237,15 @@ export function generateConsumptionAnalysis(
 
     return {
         generatedAt: now.toISOString(),
-        weeklyCategoryTrends,
-        weeklyHighlights: weeklyHighlights.slice(0, 4),
+        weeklyCategoryTrends: includeTrends ? weeklyCategoryTrends : {},
+        weeklyHighlights: includeTrends ? weeklyHighlights.slice(0, 4) : [],
         overConsumptionCategories,
         underConsumptionCategories,
         wasteRiskItems,
         imbalanceAlerts,
         heatmap,
         config,
+        expirationRiskSummary,
     };
 }
 

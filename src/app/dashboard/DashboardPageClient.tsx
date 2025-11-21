@@ -29,6 +29,8 @@ import {
     ChefHat,
     Bot,
     Scale,
+    Salad,
+    AlertTriangle,
 } from "lucide-react";
 import { logConsumption, addToInventory } from "@/app/actions/dashboard-actions";
 import { confirmReception, releaseClaimByUser } from "@/app/actions/share-actions";
@@ -1029,6 +1031,47 @@ export default function DashboardPageClient({
                             <Link href="/waste-estimator">
                                 <Button className="w-full h-12 border-2 border-secondary-foreground bg-background text-foreground font-bold rounded-none hover:bg-primary hover:text-primary-foreground shadow-sm transition-all">
                                     View Estimates
+                                </Button>
+                            </Link>
+                        </Card>
+
+                        <Card className="border-2 border-border p-8 bg-secondary rounded-none shadow-lg text-secondary-foreground">
+                            <h3 className="font-head font-black uppercase mb-2 text-xl flex items-center gap-2">
+                                <Salad className="w-5 h-5" />
+                                AI Meal Optimization
+                            </h3>
+                            <p className="text-sm font-medium mb-6 text-secondary-foreground/80">
+                                Plan your weekly meals within budget and reduce waste.
+                            </p>
+                            <Link href="/meal-optimizer">
+                                <Button className="w-full h-12 border-2 border-secondary-foreground bg-background text-foreground font-bold rounded-none hover:bg-primary hover:text-primary-foreground shadow-sm transition-all">
+                                    Optimize My Week
+                                </Button>
+                            </Link>
+                        </Card>
+
+                        <Card className="border-2 border-border p-8 bg-secondary rounded-none shadow-lg text-secondary-foreground">
+                            <div className="flex items-center justify-between mb-2">
+                                <h3 className="font-head font-black uppercase text-xl flex items-center gap-2">
+                                    <AlertTriangle className="w-5 h-5" />
+                                    Expiration Risk
+                                </h3>
+                                {analyzerData?.expirationRiskSummary?.highRiskCount ? (
+                                    <Badge className="bg-destructive text-destructive-foreground rounded-none border-border">
+                                        High risk: {analyzerData.expirationRiskSummary.highRiskCount}
+                                    </Badge>
+                                ) : (
+                                    <Badge className="bg-muted text-muted-foreground rounded-none border-border">
+                                        All clear
+                                    </Badge>
+                                )}
+                            </div>
+                            <p className="text-sm font-medium mb-6 text-secondary-foreground/80">
+                                See which items you should use first.
+                            </p>
+                            <Link href="/expiration-risk">
+                                <Button className="w-full h-12 border-2 border-secondary-foreground bg-background text-foreground font-bold rounded-none hover:bg-primary hover:text-primary-foreground shadow-sm transition-all">
+                                    View At-Risk Items
                                 </Button>
                             </Link>
                         </Card>
