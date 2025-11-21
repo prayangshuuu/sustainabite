@@ -9,11 +9,11 @@ import { revalidatePath } from "next/cache";
 // ... (getUserData remains the same)
 export async function getUserData() {
     const session = await getSession();
-    if (!session?.userId) {
+    if (!session?.userId || typeof session.userId !== 'string') {
         return null;
     }
     const user = await prisma.user.findUnique({
-        where: { id: session.userId },
+        where: { id: session.userId as string },
     });
     if (!user) {
         return null;
@@ -65,7 +65,7 @@ export async function getUserData() {
  */
 export async function addToInventory(formData: FormData) {
     const session = await getSession();
-    if (!session?.userId) throw new Error("Unauthorized");
+    if (!session?.userId || typeof session.userId !== 'string') throw new Error("Unauthorized");
 
     const name = formData.get("name") as string;
     const quantity = Number(formData.get("quantity"));
@@ -77,9 +77,10 @@ export async function addToInventory(formData: FormData) {
         throw new Error("Missing required fields for inventory item.");
     }
 
+    const userId = session.userId as string;
     const existingItem = await prisma.inventoryItem.findFirst({
         where: {
-            userId: session.userId,
+            userId: userId,
             name: {
                 equals: name,
                 mode: 'insensitive' // Case-insensitive matching
@@ -103,7 +104,7 @@ export async function addToInventory(formData: FormData) {
         // Item doesn't exist, create a new one
         await prisma.inventoryItem.create({
             data: {
-                userId: session.userId,
+                userId: userId,
                 name,
                 quantity,
                 unit,
@@ -120,7 +121,8 @@ export async function addToInventory(formData: FormData) {
 // ... (logConsumption remains the same)
 export async function logConsumption(formData: FormData) {
     const session = await getSession();
-    if (!session?.userId) throw new Error("Unauthorized");
+    if (!session?.userId || typeof session.userId !== 'string') throw new Error("Unauthorized");
+    const userId = session.userId as string;
     const itemId = formData.get("itemId") as string;
     const itemName = formData.get("itemName") as string;
     const category = formData.get("category") as string;
@@ -135,7 +137,7 @@ export async function logConsumption(formData: FormData) {
     await prisma.$transaction([
         prisma.consumptionLog.create({
             data: {
-                userId: session.userId,
+                userId: userId,
                 itemName,
                 category,
                 quantity: quantityToLog,
