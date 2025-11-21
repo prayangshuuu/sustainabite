@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Button } from "@/components/retroui/Button";
-import { getUserById, updateUserAdmin } from "@/app/actions/admin-actions";
+import { getUserById, updateUserByAdmin } from "@/app/actions/admin-actions";
 import { AdminNavbar } from "@/components/layout/AdminNavbar";
 import { Footer } from "@/components/layout/Footer";
 import { FormInput } from "@/components/ui/FormInput";
@@ -39,7 +39,7 @@ export default async function EditUserPage({ params }: { params: { id: string } 
                             </div>
                         </div>
 
-                        <form action={updateUserAdmin} className="space-y-6">
+                        <form action={updateUserByAdmin} className="space-y-6">
                             <input type="hidden" name="id" value={user.id} />
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
