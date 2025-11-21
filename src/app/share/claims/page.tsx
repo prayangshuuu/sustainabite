@@ -14,10 +14,11 @@ export default async function MyClaimsPage() {
     if (!session) redirect('/login');
 
     const claimedItems = await getMyClaims();
+    const userName = (session.fullName && typeof session.fullName === 'string') ? session.fullName : 'User';
 
     return (
         <div className="min-h-screen bg-background font-sans flex flex-col">
-            <UserNavbar userName={session.fullName || 'User'} />
+            <UserNavbar userName={userName} />
             <main className="container mx-auto p-4 md:p-8 flex-1">
                 <PageHeader
                     title="My Claims"

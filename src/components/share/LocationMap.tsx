@@ -13,8 +13,9 @@ interface LocationMapProps {
 }
 
 export function LocationMap({ lat, lng, popupText }: LocationMapProps) {
+    const center: [number, number] = [lat, lng];
     return (
-        <MapContainer center={[lat, lng]} zoom={15} scrollWheelZoom={false} style={{ height: '400px', width: '100%' }} className="border-2 border-border rounded-none">
+        <MapContainer center={center} zoom={15} scrollWheelZoom={false} style={{ height: '400px', width: '100%' }} className="border-2 border-border rounded-none">
             <TileLayer
                 attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
                 url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"

@@ -31,12 +31,13 @@ async function getInventoryData(userId: string, filter?: string) {
 
 export default async function InventoryPageWrapper({ searchParams }: { searchParams: Promise<{ filter?: string }> }) {
     const session = await getSession();
-    if (!session?.userId) {
+    if (!session?.userId || typeof session.userId !== 'string') {
         redirect('/login');
     }
 
     const resolvedSearchParams = await searchParams;
-    const { user, inventory } = await getInventoryData(session.userId, resolvedSearchParams.filter);
+    const userId = session.userId as string;
+    const { user, inventory } = await getInventoryData(userId, resolvedSearchParams.filter);
 
     return (
         <InventoryPageClient 

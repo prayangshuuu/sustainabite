@@ -99,8 +99,8 @@ export function ClaimedItemCard({ item }: ClaimedItemCardProps) {
                             <Button 
                                 onClick={() => handleAction(releaseClaimByUser, item.id, {title: "Claim Released", description: "The item is now available for others."}, {title: "Failed to Release", description: "Could not release the claim."})}
                                 disabled={isPending}
-                                variant="destructive"
-                                className="w-full h-14 border-2 border-border rounded-none font-bold shadow-lg text-lg"
+                                variant="outline"
+                                className="w-full h-14 border-2 border-destructive text-destructive rounded-none font-bold shadow-lg text-lg hover:bg-destructive hover:text-destructive-foreground"
                             >
                                 <XCircle className="w-5 h-5 mr-2"/>
                                 Release

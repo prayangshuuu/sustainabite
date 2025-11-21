@@ -251,7 +251,7 @@ export default async function AdminUsersPage() {
                                             {user.role !== 'ADMIN' && (
                                                 <form action={deleteUser}>
                                                     <input type="hidden" name="userId" value={user.id} />
-                                                    <Button size="icon" variant="destructive" className="border-2 border-border rounded-none shadow-[2px_2px_0px_0px_var(--border)] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none">
+                                                    <Button size="icon" variant="outline" className="border-2 border-destructive text-destructive rounded-none shadow-[2px_2px_0px_0px_var(--border)] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none hover:bg-destructive hover:text-destructive-foreground">
                                                         <Trash2 className="w-4 h-4"/>
                                                     </Button>
                                                 </form>
@@ -847,7 +847,7 @@ export default async function AdminScansPage() {
 
                                     <form action={deleteScan} className="col-span-1">
                                         <input type="hidden" name="id" value={scan.id} />
-                                        <Button size="icon" variant="destructive" className="w-full border-2 border-border rounded-none font-bold shadow-sm" title="Discard">
+                                        <Button size="icon" variant="outline" className="w-full border-2 border-destructive text-destructive rounded-none font-bold shadow-sm hover:bg-destructive hover:text-destructive-foreground" title="Discard">
                                             <Trash2 className="w-4 h-4"/>
                                         </Button>
                                     </form>

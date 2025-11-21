@@ -25,18 +25,20 @@ async function createSession(payload: any) {
     });
 }
 
-export async function registerUser(formData: FormData) {
+export async function registerUser(formData: FormData): Promise<void> {
     const fullName = formData.get("fullName") as string;
     const email = formData.get("email") as string;
     const password = formData.get("password") as string;
 
     if (!email || !password || !fullName) {
-        return { success: false, error: "All fields are required" };
+        redirect("/register?error=All fields are required");
+        return;
     }
 
     const existingUser = await prisma.user.findUnique({ where: { email } });
     if (existingUser) {
-        return { success: false, error: "User with this email already exists" };
+        redirect("/register?error=User with this email already exists");
+        return;
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);

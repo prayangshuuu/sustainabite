@@ -7,10 +7,10 @@ import { User, Shield, LogOut } from 'lucide-react';
 import { logout } from '@/app/actions/auth-actions';
 
 interface AdminNavbarProps {
-    adminName: string;
+    adminName?: string;
 }
 
-export function AdminNavbar({ adminName }: AdminNavbarProps) {
+export function AdminNavbar({ adminName = 'Admin' }: AdminNavbarProps) {
     return (
         <header className="border-b-2 border-border bg-card sticky top-0 z-50">
             <div className="container mx-auto px-4 h-16 flex items-center justify-between">
@@ -29,7 +29,7 @@ export function AdminNavbar({ adminName }: AdminNavbarProps) {
                         <span>{adminName}</span>
                     </Link>
                     <form action={logout}>
-                        <Button variant="destructive" className="border-2 border-border shadow-sm rounded-none font-bold">
+                        <Button variant="outline" className="border-2 border-destructive text-destructive shadow-sm rounded-none font-bold hover:bg-destructive hover:text-destructive-foreground">
                             <LogOut className="w-4 h-4 mr-2" />
                             Logout
                         </Button>
