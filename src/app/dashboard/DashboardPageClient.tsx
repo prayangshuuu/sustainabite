@@ -28,6 +28,7 @@ import {
     Loader,
     ChefHat,
     Bot,
+    Scale,
 } from "lucide-react";
 import { logConsumption, addToInventory } from "@/app/actions/dashboard-actions";
 import { confirmReception, releaseClaimByUser } from "@/app/actions/share-actions";
@@ -43,7 +44,7 @@ import type { ConsumptionAnalysis } from "@/app/actions/dashboard-actions";
 const LocationMap = dynamic(
     () => import("@/components/share/LocationMap").then((mod) => mod.LocationMap),
     {
-        ssr: false,
+    ssr: false,
         loading: () => (
             <div className="h-full w-full bg-muted/20 flex items-center justify-center">
                 <p>Loading map...</p>
@@ -415,17 +416,17 @@ export default function DashboardPageClient({
                         <h2 className="text-2xl font-head font-black uppercase tracking-tight text-foreground">
                             My Inventory
                         </h2>
-                        <Badge className="bg-primary text-primary-foreground border-2 border-border rounded-none px-3 py-1 text-sm font-bold shadow-sm">
-                            {inventory.length} Items
-                        </Badge>
-                    </div>
+                            <Badge className="bg-primary text-primary-foreground border-2 border-border rounded-none px-3 py-1 text-sm font-bold shadow-sm">
+                                {inventory.length} Items
+                            </Badge>
+                        </div>
 
                     {/* Quick Add Item */}
-                    <Card className="border-2 border-border p-6 bg-card rounded-none shadow-md">
-                        <h4 className="font-bold mb-4 flex items-center gap-2 uppercase tracking-wide text-sm text-foreground">
+                        <Card className="border-2 border-border p-6 bg-card rounded-none shadow-md">
+                            <h4 className="font-bold mb-4 flex items-center gap-2 uppercase tracking-wide text-sm text-foreground">
                             <Plus className="w-4 h-4" /> Quick Add Item
-                        </h4>
-                        <form action={addToInventory} className="grid grid-cols-12 gap-3">
+                            </h4>
+                            <form action={addToInventory} className="grid grid-cols-12 gap-3">
                             <input
                                 name="name"
                                 placeholder="Item Name"
@@ -446,8 +447,8 @@ export default function DashboardPageClient({
                                         {cat}
                                     </option>
                                 ))}
-                                <option value="Other">Other</option>
-                            </select>
+                                    <option value="Other">Other</option>
+                                </select>
                             {isOther && (
                                 <input
                                     name="customCategory"
@@ -472,12 +473,12 @@ export default function DashboardPageClient({
                                     isOther ? "md:col-span-1" : "md:col-span-2"
                                 } border-2 border-border px-3 py-2 rounded-none bg-background text-foreground font-bold`}
                             >
-                                <option value="pcs">pcs</option>
-                                <option value="kg">kg</option>
-                                <option value="g">g</option>
-                                <option value="L">L</option>
-                                <option value="ml">ml</option>
-                            </select>
+                                    <option value="pcs">pcs</option>
+                                    <option value="kg">kg</option>
+                                    <option value="g">g</option>
+                                    <option value="L">L</option>
+                                    <option value="ml">ml</option>
+                                </select>
                             <input
                                 name="expiry"
                                 type="number"
@@ -505,9 +506,9 @@ export default function DashboardPageClient({
                                 type="submit"
                                 className="col-span-6 md:col-span-1 bg-foreground text-background border-2 border-border rounded-none font-bold hover:bg-primary hover:text-primary-foreground transition-colors uppercase tracking-wider shadow-sm"
                             >
-                                ADD
-                            </Button>
-                        </form>
+                                    ADD
+                                </Button>
+                            </form>
                         {isProcessing && (
                             <div className="w-full bg-muted/20 border-2 border-border mt-3">
                                 <div
@@ -892,20 +893,20 @@ export default function DashboardPageClient({
 
                     {/* Inventory list */}
                     <div className="space-y-3">
-                        {inventory.map((item) => (
+                            {inventory.map((item) => (
                             <div
                                 key={item.id}
                                 className="group flex items-center justify-between border-2 border-border p-4 bg-card shadow-sm hover:shadow-md transition-all hover:-translate-y-1"
                             >
-                                <div className="flex items-center gap-4">
-                                    <div className="w-12 h-12 bg-muted/20 border-2 border-border flex items-center justify-center font-head font-bold text-xl text-foreground group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
-                                        {item.name.charAt(0)}
-                                    </div>
-                                    <div>
+                                    <div className="flex items-center gap-4">
+                                        <div className="w-12 h-12 bg-muted/20 border-2 border-border flex items-center justify-center font-head font-bold text-xl text-foreground group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
+                                            {item.name.charAt(0)}
+                                        </div>
+                                        <div>
                                         <h4 className="font-bold text-lg leading-none uppercase text-foreground">
                                             {item.name}
                                         </h4>
-                                        <div className="flex gap-2 mt-1">
+                                            <div className="flex gap-2 mt-1">
                                             <span className="text-xs font-bold bg-muted/30 px-1 border border-border text-muted-foreground">
                                                 {item.category}
                                             </span>
@@ -915,30 +916,30 @@ export default function DashboardPageClient({
                                                     item.expiryDate
                                                 ).toLocaleDateString()}
                                             </span>
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
-                                <div className="flex items-center gap-2">
+                                    <div className="flex items-center gap-2">
                                     <span className="font-head font-bold text-2xl text-foreground hidden sm:inline">
                                         {item.quantity}{" "}
                                         <span className="text-sm font-sans font-normal text-muted-foreground">
                                             {item.unit}
                                         </span>
                                     </span>
-                                    <form action={logConsumption}>
-                                        <input type="hidden" name="itemId" value={item.id} />
-                                        <input type="hidden" name="itemName" value={item.name} />
-                                        <input type="hidden" name="category" value={item.category} />
-                                        <input type="hidden" name="quantity" value="1" />
+                                        <form action={logConsumption}>
+                                            <input type="hidden" name="itemId" value={item.id} />
+                                            <input type="hidden" name="itemName" value={item.name} />
+                                            <input type="hidden" name="category" value={item.category} />
+                                            <input type="hidden" name="quantity" value="1" />
                                         <Button
                                             size="icon"
                                             variant="outline"
                                             className="border-2 border-border rounded-none h-10 w-10 hover:bg-primary hover:text-primary-foreground transition-colors"
                                             title="Consume 1"
                                         >
-                                            <Utensils className="w-5 h-5" />
-                                        </Button>
-                                    </form>
+                                                <Utensils className="w-5 h-5" />
+                                            </Button>
+                                        </form>
                                     <Button
                                         onClick={() => setItemToDonate(item)}
                                         size="icon"
@@ -946,29 +947,29 @@ export default function DashboardPageClient({
                                         className="border-2 border-border rounded-none h-10 w-10 hover:bg-primary hover:text-primary-foreground transition-colors"
                                         title="Share Item"
                                     >
-                                        <Share2 className="w-5 h-5" />
-                                    </Button>
+                                            <Share2 className="w-5 h-5" />
+                                        </Button>
+                                    </div>
                                 </div>
-                            </div>
-                        ))}
-                        {inventory.length === 0 && (
-                            <div className="p-12 border-2 border-dashed border-muted text-muted-foreground text-center font-bold uppercase tracking-widest">
-                                No items tracked. Add something above!
-                            </div>
-                        )}
-                    </div>
+                            ))}
+                            {inventory.length === 0 && (
+                                <div className="p-12 border-2 border-dashed border-muted text-muted-foreground text-center font-bold uppercase tracking-widest">
+                                    No items tracked. Add something above!
+                                </div>
+                            )}
+                        </div>
 
                     {/* Other widgets */}
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mt-12">
-                        <Card className="border-2 border-border p-8 bg-secondary rounded-none shadow-lg text-secondary-foreground">
+                            <Card className="border-2 border-border p-8 bg-secondary rounded-none shadow-lg text-secondary-foreground">
                             <h3 className="font-head font-black uppercase mb-2 text-xl">
                                 Receipt Scanner
                             </h3>
                             <p className="text-sm font-medium mb-6 text-secondary-foreground/80">
                                 Go to the dedicated scanner page for multi-item review.
                             </p>
-                            <Link href="/scanner">
-                                <Button className="w-full h-12 border-2 border-secondary-foreground bg-background text-foreground font-bold rounded-none hover:bg-primary hover:text-primary-foreground shadow-sm transition-all">
+                                <Link href="/scanner">
+                                    <Button className="w-full h-12 border-2 border-secondary-foreground bg-background text-foreground font-bold rounded-none hover:bg-primary hover:text-primary-foreground shadow-sm transition-all">
                                     <Upload className="mr-2 w-4 h-4" /> Launch Scanner
                                 </Button>
                             </Link>
@@ -1013,16 +1014,31 @@ export default function DashboardPageClient({
                             <Link href="/nourishbot">
                                 <Button className="w-full h-12 border-2 border-secondary-foreground bg-background text-foreground font-bold rounded-none hover:bg-primary hover:text-primary-foreground shadow-sm transition-all">
                                     Open NourishBot
+                                    </Button>
+                                </Link>
+                            </Card>
+
+                        <Card className="border-2 border-border p-8 bg-secondary rounded-none shadow-lg text-secondary-foreground">
+                            <h3 className="font-head font-black uppercase mb-2 text-xl flex items-center gap-2">
+                                <Scale className="w-5 h-5" />
+                                AI Waste Estimation
+                            </h3>
+                            <p className="text-sm font-medium mb-6 text-secondary-foreground/80">
+                                See how much food and money you’re wasting.
+                            </p>
+                            <Link href="/waste-estimator">
+                                <Button className="w-full h-12 border-2 border-secondary-foreground bg-background text-foreground font-bold rounded-none hover:bg-primary hover:text-primary-foreground shadow-sm transition-all">
+                                    View Estimates
                                 </Button>
                             </Link>
                         </Card>
 
-                        <div className="border-2 border-border bg-card p-6 shadow-md rounded-none">
+                            <div className="border-2 border-border bg-card p-6 shadow-md rounded-none">
                             <h3 className="font-head font-black uppercase text-lg mb-4 border-b-2 border-border pb-2 text-foreground">
                                 Recent Logs
                             </h3>
-                            <ul className="space-y-3">
-                                {logs.map((log) => (
+                                <ul className="space-y-3">
+                                    {logs.map((log) => (
                                     <li
                                         key={log.id}
                                         className="text-sm flex justify-between items-center"
@@ -1033,18 +1049,18 @@ export default function DashboardPageClient({
                                         <span className="text-xs font-mono bg-muted/20 px-1 border border-border text-muted-foreground">
                                             -{log.quantity}
                                         </span>
-                                    </li>
-                                ))}
+                                        </li>
+                                    ))}
                                 {logs.length === 0 && (
                                     <li className="text-xs text-muted-foreground italic">
                                         No recent activity
                                     </li>
                                 )}
-                            </ul>
-                        </div>
+                                </ul>
+                            </div>
 
-                        <div className="border-2 border-border bg-card p-6 shadow-md rounded-none">
-                            <div className="flex justify-between items-center mb-4">
+                            <div className="border-2 border-border bg-card p-6 shadow-md rounded-none">
+                                <div className="flex justify-between items-center mb-4">
                                 <h3 className="font-head font-black uppercase text-lg text-foreground">
                                     Tips
                                 </h3>
@@ -1054,9 +1070,9 @@ export default function DashboardPageClient({
                                 >
                                     VIEW ALL
                                 </Link>
-                            </div>
-                            <div className="space-y-4">
-                                {resources.map((res) => (
+                                </div>
+                                <div className="space-y-4">
+                                    {resources.map((res) => (
                                     <div
                                         key={res.id}
                                         className="text-sm border-l-4 border-primary pl-3"
@@ -1069,12 +1085,12 @@ export default function DashboardPageClient({
                                             className="text-[10px] uppercase font-bold text-muted-foreground hover:text-primary flex items-center mt-1"
                                         >
                                             Read <ArrowRight className="w-3 h-3 ml-1" />
-                                        </Link>
-                                    </div>
-                                ))}
+                                            </Link>
+                                        </div>
+                                    ))}
+                                </div>
                             </div>
                         </div>
-                    </div>
 
                     <div className="border-2 border-border bg-card p-6 shadow-md rounded-none">
                         <div className="flex justify-between items-center mb-4">

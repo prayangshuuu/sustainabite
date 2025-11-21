@@ -82,8 +82,8 @@ const RecipeCard = ({ recipe, userInventory, recipeId, isTried, onCookThis }: { 
                     </Button>
                 ) : (
                     <Button onClick={onCookThis} className="w-full border-2 border-border rounded-none font-bold bg-primary text-primary-foreground shadow-md">
-                        Cook This
-                    </Button>
+                    Cook This
+                </Button>
                 )}
             </div>
         </Card>
@@ -109,7 +109,7 @@ export default function RecipesPage() {
                     }));
                     setRecipes(recipesWithIds);
                     setUserInventory(result.inventory || []);
-                    toast.success("Recipes Generated!", { description: "Sustaina-Chef has created 3 new recipes for you." });
+                toast.success("Recipes Generated!", { description: "Sustaina-Chef has created 3 new recipes for you." });
                 } else {
                     // Fallback for old format (just array of recipes)
                     setRecipes(Array.isArray(result) ? result : []);
@@ -139,10 +139,10 @@ export default function RecipesPage() {
             <UserNavbar userName={"User"} />
             <main className="container mx-auto p-4 md:p-8 flex-1">
                 <div className="flex justify-between items-end mb-6">
-                    <PageHeader
-                        title="Sustaina-Chef"
-                        subtitle="AI-powered recipes based on your inventory to fight food waste."
-                    />
+                <PageHeader
+                    title="Sustaina-Chef"
+                    subtitle="AI-powered recipes based on your inventory to fight food waste."
+                />
                     <Link href="/recipes/history">
                         <Button variant="outline" className="border-2 border-border rounded-none font-bold">
                             View History
