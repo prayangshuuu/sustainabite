@@ -5,6 +5,8 @@ import { redirect } from 'next/navigation';
 import { endOfDay, addDays } from 'date-fns';
 import InventoryPageClient from './InventoryPageClient'; // Import the client component
 
+export const dynamic = 'force-dynamic';
+
 async function getInventoryData(userId: string, filter?: string) {
     const whereClause: any = { userId };
 

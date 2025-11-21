@@ -7,6 +7,8 @@ import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { createFoodReference } from '@/app/actions/admin-actions';
 
+export const dynamic = 'force-dynamic';
+
 const FormWrapper = ({ children }: { children: React.ReactNode }) => (
     <Card className="border-2 border-border shadow-xl rounded-none bg-card p-8 max-w-2xl mx-auto">
         {children}

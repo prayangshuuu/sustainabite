@@ -4,6 +4,8 @@ import { getMyClaims } from "@/app/actions/share-actions";
 import { redirect } from "next/navigation";
 import DashboardPageClient from "./DashboardPageClient";
 
+export const dynamic = 'force-dynamic';
+
 export default async function DashboardPage() {
     const session = await getUserData();
     if (!session || !session.user) {

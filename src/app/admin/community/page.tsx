@@ -8,6 +8,8 @@ import Link from 'next/link';
 import { PlusCircle, Edit, Trash2 } from 'lucide-react';
 import { deleteCommunityPost } from '@/app/actions/admin-actions';
 
+export const dynamic = 'force-dynamic';
+
 async function getCommunityPosts() {
     return await prisma.communityPost.findMany({
         orderBy: { createdAt: 'desc' },

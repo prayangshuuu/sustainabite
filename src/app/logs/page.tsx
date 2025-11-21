@@ -7,6 +7,8 @@ import { redirect } from 'next/navigation';
 import { UserNavbar } from '@/components/layout/UserNavbar';
 import { Footer } from '@/components/layout/Footer';
 
+export const dynamic = 'force-dynamic';
+
 async function getLogs(userId: string) {
     return await prisma.consumptionLog.findMany({
         where: { userId },

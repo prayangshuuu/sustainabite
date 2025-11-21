@@ -8,6 +8,8 @@ import Link from 'next/link';
 import { addToInventory } from '@/app/actions/dashboard-actions';
 import { UserNavbar } from '@/components/layout/UserNavbar';
 import { Footer } from '@/components/layout/Footer';
+
+export const dynamic = 'force-dynamic';
 import { getUserData } from '@/app/actions/dashboard-actions';
 import { redirect } from 'next/navigation';
 

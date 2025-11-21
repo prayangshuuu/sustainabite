@@ -8,6 +8,8 @@ import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import { createInventoryItemByAdmin } from '@/app/actions/admin-actions';
 
+export const dynamic = 'force-dynamic';
+
 async function getUsers() {
     return await prisma.user.findMany({
         select: { id: true, fullName: true, email: true },
