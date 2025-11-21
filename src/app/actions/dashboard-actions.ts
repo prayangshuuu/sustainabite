@@ -3,8 +3,57 @@
 
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { endOfDay, addDays } from 'date-fns';
+import { addDays } from "date-fns";
 import { revalidatePath } from "next/cache";
+import {
+    type AnalyzerConfig,
+    defaultAnalyzerConfig,
+    generateConsumptionAnalysis,
+    type ConsumptionAnalysis,
+} from "@/lib/analyzer";
+
+const ANALYSIS_CACHE_TTL = 15 * 60 * 1000; // 15 minutes
+const analysisCache = new Map<
+    string,
+    {
+        expires: number;
+        data: ConsumptionAnalysis;
+    }
+>();
+
+const buildCacheKey = (userId: string, config: AnalyzerConfig) =>
+    [
+        userId,
+        config.weeklyTrends,
+        config.wastePrediction,
+        config.imbalanceFlags,
+        config.heatmap,
+        config.overConsumptionMultiplier,
+        config.underConsumptionMultiplier,
+        config.imbalanceThreshold,
+        config.wasteWindowStartDays,
+        config.wasteWindowEndDays,
+    ].join("|");
+
+function getAnalysisFromCache(key: string): ConsumptionAnalysis | null {
+    const cached = analysisCache.get(key);
+    if (cached && cached.expires > Date.now()) {
+        return cached.data;
+    }
+    return null;
+}
+
+function setAnalysisCache(key: string, data: ConsumptionAnalysis) {
+    analysisCache.set(key, { expires: Date.now() + ANALYSIS_CACHE_TTL, data });
+}
+
+export async function invalidateAnalyzerCacheForUser(userId: string) {
+    for (const key of Array.from(analysisCache.keys())) {
+        if (key.startsWith(`${userId}|`)) {
+            analysisCache.delete(key);
+        }
+    }
+}
 
 // ... (getUserData remains the same)
 export async function getUserData() {
@@ -23,7 +72,8 @@ export async function getUserData() {
         allLogs,
         resources, 
         foodReferences,
-        foodCategories
+        foodCategories,
+        systemSettings
     ] = await Promise.all([
         prisma.inventoryItem.findMany({ where: { userId: user.id }, orderBy: { expiryDate: 'asc' } }),
         prisma.consumptionLog.findMany({ where: { userId: user.id } }),
@@ -32,7 +82,8 @@ export async function getUserData() {
         prisma.foodReference.findMany({
             select: { category: true },
             distinct: ['category']
-        })
+        }),
+        prisma.systemSettings.findFirst()
     ]);
     const foodCostMap = new Map(foodReferences.map(food => [food.name.toLowerCase(), food.costPerUnit]));
     const moneySaved = allLogs.reduce((total, log) => {
@@ -47,6 +98,19 @@ export async function getUserData() {
         return diffDays <= 3 && diffDays >= 0;
     }).length;
     const consumedCount = allLogs.length;
+    const mergedConfig: AnalyzerConfig = {
+        ...defaultAnalyzerConfig,
+        ...((systemSettings?.analyzerConfig as Partial<AnalyzerConfig>) || {}),
+    };
+    let analysis: ConsumptionAnalysis | null = null;
+    if (systemSettings?.enableConsumptionAnalyzer !== false) {
+        const cacheKey = buildCacheKey(user.id, mergedConfig);
+        analysis = getAnalysisFromCache(cacheKey);
+        if (!analysis) {
+            analysis = generateConsumptionAnalysis(allLogs, inventory, mergedConfig);
+            setAnalysisCache(cacheKey, analysis);
+        }
+    }
     const stats = {
         inventoryCount,
         expiringSoonCount,
@@ -55,7 +119,7 @@ export async function getUserData() {
     };
     const recentLogs = allLogs.sort((a, b) => new Date(b.loggedAt).getTime() - new Date(a.loggedAt).getTime()).slice(0, 5);
     const categories = foodCategories.map(c => c.category);
-    return { user, stats, inventory, logs: recentLogs, resources, categories };
+    return { user, stats, inventory, logs: recentLogs, resources, categories, analysis };
 }
 
 
@@ -114,6 +178,7 @@ export async function addToInventory(formData: FormData) {
         });
     }
 
+    invalidateAnalyzerCacheForUser(userId);
     revalidatePath("/dashboard");
     revalidatePath("/inventory");
 }
@@ -152,6 +217,7 @@ export async function logConsumption(formData: FormData) {
                 where: { id: itemId },
               }),
     ]);
+    invalidateAnalyzerCacheForUser(userId);
     revalidatePath("/dashboard");
     revalidatePath("/inventory");
     revalidatePath("/logs");

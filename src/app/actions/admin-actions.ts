@@ -46,9 +46,6 @@ export async function deleteUser(userId: string) {
     await prisma.user.delete({ where: { id: userId } });
     revalidatePath("/admin/users");
 }
-export async function getUserById(id: string) {
-    return await prisma.user.findUnique({ where: { id } });
-}
 
 // --- INVENTORY ACTIONS ---
 export async function createInventoryItemByAdmin(formData: FormData) {
@@ -113,19 +110,54 @@ export async function getSystemSettings() {
     let settings = await prisma.systemSettings.findFirst();
     if (!settings) {
         settings = await prisma.systemSettings.create({
-            data: { enableOptionalOcrItems: true, enableConsumptionAnalyzer: true }, // Initialize new field
+            data: { 
+                enableOptionalOcrItems: true, 
+                enableConsumptionAnalyzer: true,
+                analyzerConfig: {
+                    weeklyTrends: true,
+                    wastePrediction: true,
+                    imbalanceFlags: true,
+                    heatmap: true,
+                    overConsumptionMultiplier: 1.3,
+                    underConsumptionMultiplier: 0.5,
+                    imbalanceThreshold: 0.35,
+                    wasteWindowStartDays: 3,
+                    wasteWindowEndDays: 7,
+                }
+            },
         });
     }
     return settings;
 }
 export async function updateSystemSettings(formData: FormData) {
     const enableOptionalOcrItems = formData.get('enableOptionalOcrItems') === 'on';
-    const enableConsumptionAnalyzer = formData.get('enableConsumptionAnalyzer') === 'on'; // New field
-    const settings = await getSystemSettings();
+    const enableConsumptionAnalyzer = formData.get('enableConsumptionAnalyzer') === 'on';
+    const getNumber = (key: string, fallback: number) => {
+        const raw = formData.get(key);
+        const parsed = raw !== null ? Number(raw) : NaN;
+        return Number.isFinite(parsed) ? parsed : fallback;
+    };
+    
+    const analyzerConfig = {
+        weeklyTrends: formData.get('analyzerConfig.weeklyTrends') === 'on',
+        wastePrediction: formData.get('analyzerConfig.wastePrediction') === 'on',
+        imbalanceFlags: formData.get('analyzerConfig.imbalanceFlags') === 'on',
+        heatmap: formData.get('analyzerConfig.heatmap') === 'on',
+        overConsumptionMultiplier: getNumber('analyzerConfig.overConsumptionMultiplier', 1.3),
+        underConsumptionMultiplier: getNumber('analyzerConfig.underConsumptionMultiplier', 0.5),
+        imbalanceThreshold: getNumber('analyzerConfig.imbalanceThreshold', 0.35),
+        wasteWindowStartDays: getNumber('analyzerConfig.wasteWindowStartDays', 3),
+        wasteWindowEndDays: getNumber('analyzerConfig.wasteWindowEndDays', 7),
+    };
 
+    const settings = await getSystemSettings();
     await prisma.systemSettings.update({
         where: { id: settings.id },
-        data: { enableOptionalOcrItems, enableConsumptionAnalyzer }, // Update new field
+        data: { 
+            enableOptionalOcrItems, 
+            enableConsumptionAnalyzer,
+            analyzerConfig
+        },
     });
     revalidatePath('/admin/settings');
 }
@@ -138,6 +170,7 @@ export async function deleteImageUploadByAdmin(uploadId: string) {
 }
 
 // --- OTHER ACTIONS ---
+// ... (rest of the actions)
 export async function createScanByAdmin(formData: FormData) {
     const userId = formData.get("userId") as string;
     const imageUrl = formData.get("imageUrl") as string;
@@ -162,44 +195,6 @@ export async function deleteScan(scanId: string) {
     if (!scanId) throw new Error("Scan ID is required");
     await prisma.imageUpload.delete({ where: { id: scanId } });
     revalidatePath("/admin/scans");
-}
-export async function getScanById(id: string) {
-    return await prisma.imageUpload.findUnique({
-        where: { id },
-        include: { user: true }
-    });
-}
-export async function processScan(formData: FormData) {
-    const scanId = formData.get("scanId") as string;
-    const userId = formData.get("userId") as string;
-    const name = formData.get("name") as string;
-    const quantity = Number(formData.get("quantity"));
-    const expiry = Number(formData.get("expiry"));
-    const category = formData.get("category") as string;
-    
-    if (!scanId || !userId || !name || !quantity || !expiry || !category) {
-        throw new Error("All fields are required");
-    }
-    
-    await prisma.inventoryItem.create({
-        data: {
-            userId,
-            name,
-            quantity,
-            unit: "pcs",
-            category,
-            expiryDate: addDays(new Date(), expiry),
-        },
-    });
-    
-    await prisma.imageUpload.update({
-        where: { id: scanId },
-        data: { status: "PROCESSED" },
-    });
-    
-    revalidatePath("/admin/scans");
-    revalidatePath(`/admin/scans/${scanId}`);
-    redirect("/admin/scans");
 }
 export async function createLogByAdmin(formData: FormData) {
     const userId = formData.get("userId") as string;
@@ -255,9 +250,6 @@ export async function deleteFoodReference(foodId: string) {
     await prisma.foodReference.delete({ where: { id: foodId } });
     revalidatePath("/admin/foods");
 }
-export async function getFoodById(id: string) {
-    return await prisma.foodReference.findUnique({ where: { id } });
-}
 export async function createResource(formData: FormData) {
     const title = formData.get("title") as string;
     const description = formData.get("description") as string;
@@ -279,14 +271,11 @@ export async function updateResource(formData: FormData) {
     if (!id || !title || !description || !category || !type) throw new Error("All fields are required");
     await prisma.resource.update({ where: { id }, data: { title, description, url, category, type } });
     revalidatePath("/admin/resources");
-    revalidatePath(`/admin/resources/edit/${id}`);
+revalidatePath(`/admin/resources/edit/${id}`);
     redirect("/admin/resources");
 }
 export async function deleteResource(resourceId: string) {
     if (!resourceId) throw new Error("Resource ID is required");
     await prisma.resource.delete({ where: { id: resourceId } });
     revalidatePath("/admin/resources");
-}
-export async function getResourceById(id: string) {
-    return await prisma.resource.findUnique({ where: { id } });
 }

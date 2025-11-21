@@ -1,29 +1,32 @@
 // src/app/dashboard/page.tsx (Server Component Wrapper)
 import { getUserData } from "@/app/actions/dashboard-actions";
 import { getMyClaims } from "@/app/actions/share-actions";
+import { getSystemSettings } from "@/app/actions/admin-actions"; // Import getSystemSettings
 import { redirect } from "next/navigation";
 import DashboardPageClient from "./DashboardPageClient";
 
-export const dynamic = 'force-dynamic';
-
 export default async function DashboardPage() {
-    const session = await getUserData();
-    if (!session || !session.user) {
+    const data = await getUserData();
+    if (!data || !data.user) {
         redirect('/login');
     }
 
     const activeClaims = await getMyClaims();
     const activeClaim = activeClaims.length > 0 ? activeClaims[0] : null;
 
+    const systemSettings = await getSystemSettings(); // Fetch system settings
+
     return (
         <DashboardPageClient 
-            user={session.user}
-            stats={session.stats}
-            inventory={session.inventory}
-            logs={session.logs}
-            resources={session.resources}
+            user={data.user}
+            stats={data.stats}
+            inventory={data.inventory}
+            logs={data.logs}
+            resources={data.resources}
             activeClaim={activeClaim}
-            categories={session.categories || []}
+            categories={data.categories || []}
+            analysis={data.analysis}
+            enableConsumptionAnalyzer={systemSettings.enableConsumptionAnalyzer} // Pass the setting
         />
     );
 }

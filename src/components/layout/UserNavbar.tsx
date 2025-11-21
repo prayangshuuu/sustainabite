@@ -24,7 +24,7 @@ export function UserNavbar({ userName }: UserNavbarProps) {
                         <Link href="/share" className="flex items-center gap-2 hover:text-primary transition-colors"><Share2 className="w-4 h-4" /> Share</Link>
                         <Link href="/share/explore" className="flex items-center gap-2 hover:text-primary transition-colors"><Handshake className="w-4 h-4" /> Explore</Link>
                         <Link href="/share/claims" className="flex items-center gap-2 hover:text-primary transition-colors"><PackageCheck className="w-4 h-4" /> My Claims</Link>
-                        <Link href="/uploads" className="flex items-center gap-2 hover:text-primary transition-colors"><UploadCloud className="w-4 h-4" /> Uploads</Link>
+                        <Link href="/upload" className="flex items-center gap-2 hover:text-primary transition-colors"><UploadCloud className="w-4 h-4" /> Scan Foods</Link>
                         <Link href="/resources" className="flex items-center gap-2 hover:text-primary transition-colors"><Leaf className="w-4 h-4" /> Resources</Link>
                         <Link href="/scanner" className="flex items-center gap-2 hover:text-primary transition-colors"><ScanLine className="w-4 h-4" /> Scanner</Link>
                     </nav>

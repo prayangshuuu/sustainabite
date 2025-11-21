@@ -3,110 +3,92 @@
 
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { addDays } from "date-fns";
 import { GoogleGenerativeAI } from "@google/generative-ai";
-import { subDays, format, startOfWeek, endOfWeek } from 'date-fns';
+import { subDays, format } from 'date-fns';
+import { getSystemSettings } from './admin-actions';
 
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
+if (!process.env.GEMINI_API_KEY) {
+    throw new Error("GEMINI_API_KEY environment variable is not set.");
+}
+
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
 export async function analyzeConsumptionPatterns() {
     const session = await getSession();
-    if (!session?.userId) {
-        throw new Error("Unauthorized: You must be logged in to analyze patterns.");
+    if (!session?.userId) throw new Error("Unauthorized");
+
+    const settings = await getSystemSettings();
+    const config = settings.analyzerConfig as any || {};
+    if (!settings.enableConsumptionAnalyzer) {
+        throw new Error("Consumption Analyzer is disabled by the administrator.");
     }
 
-    // Fetch user's consumption logs for the last 30 days
     const thirtyDaysAgo = subDays(new Date(), 30);
-    const consumptionLogs = await prisma.consumptionLog.findMany({
-        where: {
-            userId: session.userId,
-            loggedAt: { gte: thirtyDaysAgo },
-        },
-        orderBy: { loggedAt: 'asc' },
-    });
+    const [consumptionLogs, inventory] = await Promise.all([
+        prisma.consumptionLog.findMany({
+            where: { userId: session.userId, loggedAt: { gte: thirtyDaysAgo } },
+            orderBy: { loggedAt: 'asc' },
+        }),
+        prisma.inventoryItem.findMany({
+            where: { userId: session.userId },
+            orderBy: { expiryDate: 'asc' },
+        })
+    ]);
 
-    // Fetch user's current inventory items expiring in the next 7 days
-    const sevenDaysFromNow = addDays(new Date(), 7);
-    const inventoryExpiringSoon = await prisma.inventoryItem.findMany({
-        where: {
-            userId: session.userId,
-            expiryDate: { lte: sevenDaysFromNow, gte: new Date() },
-        },
-        orderBy: { expiryDate: 'asc' },
-    });
-
-    if (consumptionLogs.length === 0 && inventoryExpiringSoon.length === 0) {
-        throw new Error("Not enough data to analyze. Start logging consumption and adding inventory!");
+    if (consumptionLogs.length < 3) {
+        throw new Error("Not enough consumption data to analyze. Keep logging your items!");
     }
 
-    // Prepare data for AI prompt
     const formattedConsumption = consumptionLogs.map(log => ({
         item: log.itemName,
         category: log.category,
-        quantity: log.quantity,
-        date: format(log.loggedAt, 'yyyy-MM-dd'),
+        dayOfWeek: format(log.loggedAt, 'EEEE'),
     }));
 
-    const formattedInventory = inventoryExpiringSoon.map(item => ({
+    const formattedInventory = inventory.map(item => ({
         item: item.name,
         category: item.category,
-        quantity: item.quantity,
-        expiry: format(item.expiryDate, 'yyyy-MM-dd'),
+        expiryDate: format(item.expiryDate, 'yyyy-MM-dd'),
     }));
 
     const prompt = `
-        You are an AI Consumption Pattern Analyzer for a food waste reduction app called "Sustainabite".
-        Your goal is to identify trends, predict waste, and suggest improvements based on user's consumption and inventory data.
-        Your response must be ONLY a valid JSON object and nothing else. Do not include markdown formatting like \`\`\`json or any introductory text.
+        You are an AI Consumption Pattern Analyzer for "Sustainabite".
+        Your response must be ONLY a valid JSON object. Do not include markdown formatting.
 
-        Here is the user's consumption history for the last 30 days:
-        ${JSON.stringify(formattedConsumption, null, 2)}
+        User's consumption logs (last 30 days): ${JSON.stringify(formattedConsumption)}
+        User's current inventory: ${JSON.stringify(formattedInventory)}
 
-        Here are the user's inventory items expiring in the next 7 days:
-        ${JSON.stringify(formattedInventory, null, 2)}
+        Based on this data, generate the following analysis. Only include a key if its corresponding feature is enabled in the config.
 
-        Please provide the following analysis in a single JSON object:
+        Enabled Features:
+        - Weekly Trends: ${config.weeklyTrends}
+        - Waste Prediction: ${config.wastePrediction}
+        - Imbalance Flags: ${config.imbalanceFlags}
+        - Heatmap Data: ${config.heatmap}
 
+        JSON Structure:
         {
-            "weeklyTrends": [
-                {
-                    "week": "YYYY-MM-DD to YYYY-MM-DD",
-                    "category": "CategoryName",
-                    "totalQuantityConsumed": 10,
-                    "insight": "High intake of fruits on weekends."
-                }
-            ],
-            "categoryBalance": [
-                {
-                    "category": "CategoryName",
-                    "consumptionLevel": "High" | "Medium" | "Low",
-                    "recommendation": "Consider increasing vegetable intake."
-                }
-            ],
-            "wastePrediction": [
-                {
-                    "item": "ItemName",
-                    "category": "CategoryName",
-                    "expiryDate": "YYYY-MM-DD",
-                    "reason": "Historically low consumption of this item.",
-                    "action": "Suggest using in a recipe or sharing."
-                }
-            ],
-            "overallSummary": "Overall insights and actionable advice for the user."
+          ${config.weeklyTrends ? `"weeklyTrends": [{"day": "e.g., Weekend", "category": "e.g., Fruits", "insight": "High fruit intake on weekends."}],` : ''}
+          ${config.wastePrediction ? `"wastePrediction": [{"item": "ItemName", "expiryDate": "YYYY-MM-DD", "riskScore": 0.85, "reason": "Low consumption rate for this category."}],` : ''}
+          ${config.imbalanceFlags ? `"imbalanceFlags": [{"type": "low_veggies", "severity": "Medium", "message": "Vegetable consumption is lower than other categories."}],` : ''}
+          ${config.heatmap ? `"heatmapData": [{"day": "Monday", "category": "Fruits", "value": 0.7}, {"day": "Tuesday", "category": "Fruits", "value": 0.2}],` : ''}
+          "overallSummary": "A brief, actionable summary of the user's habits."
         }
     `;
 
     try {
-        const model = genAI.getGenerativeModel({ model: "gemini-pro" });
+        const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
         const result = await model.generateContent(prompt);
         const response = await result.response;
         const text = response.text();
-
+        
         console.log("Gemini Raw Response (Analysis):", text);
-
         return JSON.parse(text);
-    } catch (error: any) {
+    } catch (error) {
         console.error("Error calling Gemini API for analysis:", error);
-        throw new Error("Failed to generate consumption analysis from AI. Please try again.");
+        if ((error as any).message.includes('404')) {
+             throw new Error("The AI model was not found. This is likely an issue with your API key's permissions or region.");
+        }
+        throw new Error("Failed to generate consumption analysis from AI.");
     }
 }

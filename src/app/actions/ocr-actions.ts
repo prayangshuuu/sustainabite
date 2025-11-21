@@ -4,6 +4,7 @@
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
+import { invalidateAnalyzerCacheForUser } from "@/app/actions/dashboard-actions";
 import { addDays } from "date-fns";
 
 /**
@@ -86,6 +87,7 @@ export async function addMultipleToInventory(items: ScannedItem[]) {
         }
     }
 
+    invalidateAnalyzerCacheForUser(userId);
     revalidatePath("/inventory");
     revalidatePath("/dashboard");
 }

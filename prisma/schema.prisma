@@ -1,8 +1,5 @@
 // prisma/schema.prisma
 
-// This is the single source of truth for your database schema.
-// It includes all models and fields for all features we have built.
-
 generator client {
   provider      = "prisma-client-js"
   binaryTargets = ["native"]
@@ -30,12 +27,13 @@ model User {
   location      String?
   createdAt     DateTime @default(now())
 
-  // All user relations
   inventory     InventoryItem[]
   logs          ConsumptionLog[]
   uploads       ImageUpload[]
   donatedPosts  CommunityPost[] @relation("DonatedPosts")
   receivedPosts CommunityPost[] @relation("ReceivedPosts")
+  generatedRecipes GeneratedRecipe[]
+  triedRecipes  RecipeTried[]
 }
 
 model FoodReference {
@@ -84,8 +82,6 @@ model ImageUpload {
   imageUrl   String
   uploadedAt DateTime @default(now())
   status     String   @default("pending")
-
-  // --- OCR Fields ---
   detectedText String? @db.Text
   parsedData   Json?
 }
@@ -99,27 +95,48 @@ model CommunityPost {
   unit        String
   expiryDate  DateTime
   status      String   @default("AVAILABLE")
-
   latitude    Float
   longitude   Float
   addressText String
   pickupNote  String
-  
   donorId     String
   donor       User     @relation("DonatedPosts", fields: [donorId], references: [id])
   receiverId  String?
   receiver    User?    @relation("ReceivedPosts", fields: [receiverId], references: [id])
-
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
-
   @@index([donorId])
   @@index([receiverId])
 }
 
-// Add this new model to your schema.prisma file
 model SystemSettings {
-  id                      String  @id @default(uuid())
-  enableOptionalOcrItems  Boolean @default(true)
-  enableConsumptionAnalyzer Boolean @default(true) // New field
+  id                        String   @id @default(uuid())
+  enableOptionalOcrItems    Boolean  @default(true)
+  enableConsumptionAnalyzer Boolean  @default(true) // New field
+  analyzerConfig            Json?                     // New JSON field for detailed config
+  createdAt                 DateTime @default(now())
+  updatedAt                 DateTime @updatedAt
+}
+
+model GeneratedRecipe {
+  id            String   @id @default(uuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id])
+  title         String
+  difficulty    String
+  time          String
+  ingredientsUsed Json
+  instructions  Json
+  generatedAt   DateTime @default(now())
+  tried         RecipeTried?
+}
+
+model RecipeTried {
+  id            String   @id @default(uuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id])
+  generatedRecipeId String   @unique
+  generatedRecipe GeneratedRecipe @relation(fields: [generatedRecipeId], references: [id])
+  triedAt       DateTime @default(now())
+  notes         String?
 }
