@@ -12,6 +12,7 @@ import {
     type ConsumptionAnalysis,
 } from "@/lib/analyzer";
 import { getSdgScoreSummaryForUser } from "@/app/actions/sdg-score-actions";
+import { getNutrientGapSummaryForUser } from "@/app/actions/nutrient-gap-actions";
 
 const ANALYSIS_CACHE_TTL = 15 * 60 * 1000; // 15 minutes
 const analysisCache = new Map<
@@ -112,8 +113,9 @@ export async function getUserData() {
             setAnalysisCache(cacheKey, analysis);
         }
     }
-    const [sdgSummary] = await Promise.all([
+    const [sdgSummary, nutrientSummary] = await Promise.all([
         getSdgScoreSummaryForUser(user.id).catch(() => ({ personalScore: null })),
+        getNutrientGapSummaryForUser(user.id).catch(() => ({ gaps: [] })),
     ]);
 
     const stats = {
@@ -124,7 +126,7 @@ export async function getUserData() {
     };
     const recentLogs = allLogs.sort((a, b) => new Date(b.loggedAt).getTime() - new Date(a.loggedAt).getTime()).slice(0, 5);
     const categories = foodCategories.map(c => c.category);
-    return { user, stats, inventory, logs: recentLogs, resources, categories, analysis, sdgSummary };
+    return { user, stats, inventory, logs: recentLogs, resources, categories, analysis, sdgSummary, nutrientSummary };
 }
 
 

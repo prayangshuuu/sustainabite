@@ -32,6 +32,7 @@ import {
     Salad,
     AlertTriangle,
     Globe2,
+    Apple,
 } from "lucide-react";
 import { logConsumption, addToInventory } from "@/app/actions/dashboard-actions";
 import { confirmReception, releaseClaimByUser } from "@/app/actions/share-actions";
@@ -128,6 +129,7 @@ interface DashboardClientProps {
     analysis?: ConsumptionAnalysis | null;
     enableConsumptionAnalyzer?: boolean;
     sdgSummary?: { personalScore: number | null } | null;
+    nutrientSummary?: { gaps: string[] } | null;
 }
 
 export default function DashboardPageClient({
@@ -141,6 +143,7 @@ export default function DashboardPageClient({
     analysis,
     enableConsumptionAnalyzer,
     sdgSummary,
+    nutrientSummary,
 }: DashboardClientProps) {
     const [itemToDonate, setItemToDonate] = useState<InventoryItem | null>(null);
     const [isPending, startTransition] = useTransition();
@@ -1049,6 +1052,24 @@ export default function DashboardPageClient({
                             <Link href="/meal-optimizer">
                                 <Button className="w-full h-12 border-2 border-secondary-foreground bg-background text-foreground font-bold rounded-none hover:bg-primary hover:text-primary-foreground shadow-sm transition-all">
                                     Optimize My Week
+                                </Button>
+                            </Link>
+                        </Card>
+
+                        <Card className="border-2 border-border p-8 bg-secondary rounded-none shadow-lg text-secondary-foreground">
+                            <h3 className="font-head font-black uppercase mb-2 text-xl flex items-center gap-2">
+                                <Apple className="w-5 h-5" />
+                                Nutrient Gaps
+                            </h3>
+                            <p className="text-sm font-medium mb-4 text-secondary-foreground/80">
+                                See which nutrients you might be missing.
+                            </p>
+                            <p className="text-xs uppercase text-muted-foreground font-bold mb-4">
+                                Potential gaps: {nutrientSummary?.gaps?.length ?? 0}
+                            </p>
+                            <Link href="/nutrient-gaps">
+                                <Button className="w-full h-12 border-2 border-secondary-foreground bg-background text-foreground font-bold rounded-none hover:bg-primary hover:text-primary-foreground shadow-sm transition-all">
+                                    Check My Gaps
                                 </Button>
                             </Link>
                         </Card>

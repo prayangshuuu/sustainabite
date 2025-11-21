@@ -28,6 +28,7 @@ export default async function DashboardPage() {
             analysis={data.analysis}
             enableConsumptionAnalyzer={systemSettings.enableConsumptionAnalyzer} // Pass the setting
             sdgSummary={data.sdgSummary}
+        nutrientSummary={data.nutrientSummary}
         />
     );
 }
