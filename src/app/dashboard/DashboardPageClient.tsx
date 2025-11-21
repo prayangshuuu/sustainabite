@@ -720,6 +720,7 @@ export default function DashboardPageClient({
                         </div>
                     </div>
                 </div>
+                </div>
             </main>
             <Footer />
         </div>

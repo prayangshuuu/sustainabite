@@ -113,17 +113,19 @@ export async function getSystemSettings() {
     let settings = await prisma.systemSettings.findFirst();
     if (!settings) {
         settings = await prisma.systemSettings.create({
-            data: { enableOptionalOcrItems: true },
+            data: { enableOptionalOcrItems: true, enableConsumptionAnalyzer: true }, // Initialize new field
         });
     }
     return settings;
 }
 export async function updateSystemSettings(formData: FormData) {
     const enableOptionalOcrItems = formData.get('enableOptionalOcrItems') === 'on';
+    const enableConsumptionAnalyzer = formData.get('enableConsumptionAnalyzer') === 'on'; // New field
     const settings = await getSystemSettings();
+
     await prisma.systemSettings.update({
         where: { id: settings.id },
-        data: { enableOptionalOcrItems },
+        data: { enableOptionalOcrItems, enableConsumptionAnalyzer }, // Update new field
     });
     revalidatePath('/admin/settings');
 }
@@ -162,7 +164,7 @@ export async function deleteScan(scanId: string) {
     revalidatePath("/admin/scans");
 }
 export async function getScanById(id: string) {
-    return await prisma.imageUpload.findUnique({ 
+    return await prisma.imageUpload.findUnique({
         where: { id },
         include: { user: true }
     });
@@ -184,7 +186,7 @@ export async function processScan(formData: FormData) {
             userId,
             name,
             quantity,
-            unit: "unit",
+            unit: "pcs",
             category,
             expiryDate: addDays(new Date(), expiry),
         },

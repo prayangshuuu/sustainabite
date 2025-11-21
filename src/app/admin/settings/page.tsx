@@ -26,6 +26,16 @@ export default async function AdminSettingsPage() {
                             defaultChecked={settings.enableOptionalOcrItems} 
                         />
                     </div>
+                    <div className="flex items-center justify-between p-4 border-2 border-border rounded-none bg-background">
+                        <div>
+                            <h3 className="font-bold text-lg">Enable Consumption Analyzer</h3>
+                            <p className="text-muted-foreground text-sm">Activate AI-powered consumption pattern analysis and waste prediction.</p>
+                        </div>
+                        <Toggle 
+                            name="enableConsumptionAnalyzer"
+                            defaultChecked={settings.enableConsumptionAnalyzer} 
+                        />
+                    </div>
                     <div className="flex justify-end pt-6 border-t-2 border-border/20">
                         <Button type="submit" className="border-2 border-border rounded-none font-bold bg-primary text-primary-foreground shadow-md">
                             Save Settings
