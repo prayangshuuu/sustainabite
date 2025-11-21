@@ -57,21 +57,45 @@ export async function registerUser(formData: FormData): Promise<void> {
 }
 
 export async function loginUser(formData: FormData): Promise<{ success: boolean; error?: string }> {
-    const email = formData.get("email") as string;
-    const password = formData.get("password") as string;
+    try {
+        const email = formData.get("email") as string;
+        const password = formData.get("password") as string;
 
-    const user = await prisma.user.findUnique({ where: { email } });
+        if (!email || !password) {
+            return { success: false, error: "Email and password are required." };
+        }
 
-    if (!user || !(await bcrypt.compare(password, user.password))) {
-        // **THE FIX**: Return an error object instead of throwing an error
-        return { success: false, error: "Invalid email or password." };
+        // Check database connection
+        let user;
+        try {
+            user = await prisma.user.findUnique({ where: { email } });
+        } catch (dbError: any) {
+            console.error("Database error during login:", dbError);
+            return { 
+                success: false, 
+                error: "Database connection error. Please ensure the database is properly configured and seeded." 
+            };
+        }
+
+        if (!user) {
+            return { success: false, error: "Invalid email or password." };
+        }
+
+        const passwordMatch = await bcrypt.compare(password, user.password);
+        if (!passwordMatch) {
+            return { success: false, error: "Invalid email or password." };
+        }
+
+        await createSession({ userId: user.id, role: user.role });
+
+        return { success: true };
+    } catch (error: any) {
+        console.error("Login error:", error);
+        return { 
+            success: false, 
+            error: error.message || "An unexpected error occurred. Please try again later." 
+        };
     }
-
-    await createSession({ userId: user.id, role: user.role });
-
-    // Redirect must be handled on the client-side after a successful form action
-    // or we can't return a value. For simplicity, we will let the client redirect.
-    return { success: true };
 }
 
 export async function logout() {
