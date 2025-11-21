@@ -370,16 +370,15 @@ export default function DashboardPageClient({
                     />
                 </div>
 
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                    <div className="lg:col-span-2 space-y-6">
-                        <div className="flex justify-between items-end border-b-2 border-border pb-4">
-                            <h2 className="text-2xl font-head font-black uppercase tracking-tight text-foreground">
-                                My Inventory
-                            </h2>
-                            <Badge className="bg-primary text-primary-foreground border-2 border-border rounded-none px-3 py-1 text-sm font-bold shadow-sm">
-                                {inventory.length} Items
-                            </Badge>
-                        </div>
+                <div className="space-y-6">
+                    <div className="flex justify-between items-end border-b-2 border-border pb-4">
+                        <h2 className="text-2xl font-head font-black uppercase tracking-tight text-foreground">
+                            My Inventory
+                        </h2>
+                        <Badge className="bg-primary text-primary-foreground border-2 border-border rounded-none px-3 py-1 text-sm font-bold shadow-sm">
+                            {inventory.length} Items
+                        </Badge>
+                    </div>
                         <Card className="border-2 border-border p-6 bg-card rounded-none shadow-md">
                             <h4 className="font-bold mb-4 flex items-center gap-2 uppercase tracking-wide text-sm text-foreground">
                                 <Plus className="w-4 h-4" /> Quick Add Item
@@ -624,91 +623,103 @@ export default function DashboardPageClient({
                             )}
                         </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mt-8">
-                            <Card className="border-2 border-border p-8 bg-secondary rounded-none shadow-lg text-secondary-foreground">
-                                <h3 className="font-head font-black uppercase mb-2 text-xl">
-                                    Food Scan
-                                </h3>
-                                <p className="text-sm font-medium mb-6 text-secondary-foreground/80">
-                                    Scan food items from receipts or labels instantly.
-                                </p>
-                                <Link href="/scanner">
-                                    <Button className="w-full h-12 border-2 border-secondary-foreground bg-background text-foreground font-bold rounded-none hover:bg-primary hover:text-primary-foreground shadow-sm transition-all">
-                                        <Camera className="mr-2 w-4 h-4" /> Scan Food
-                                    </Button>
-                                </Link>
-                            </Card>
-                            <Card className="border-2 border-border p-8 bg-secondary rounded-none shadow-lg text-secondary-foreground">
-                                <h3 className="font-head font-black uppercase mb-2 text-xl">
-                                    Sustaina-Chef
-                                </h3>
-                                <p className="text-sm font-medium mb-6 text-secondary-foreground/80">
-                                    Don't know what to cook? Let AI decide.
-                                </p>
-                                <Link href="/recipes">
-                                    <Button className="w-full h-12 border-2 border-secondary-foreground bg-background text-foreground font-bold rounded-none hover:bg-primary hover:text-primary-foreground shadow-sm transition-all">
-                                        <ChefHat className="mr-2 w-4 h-4" /> Open Chef
-                                    </Button>
-                                </Link>
-                            </Card>
-                            <div className="border-2 border-border bg-card p-6 shadow-md rounded-none">
-                                <h3 className="font-head font-black uppercase text-lg mb-4 border-b-2 border-border pb-2 text-foreground">
-                                    Recent Logs
-                                </h3>
-                                <ul className="space-y-3">
-                                    {logs.map((log) => (
-                                        <li
-                                            key={log.id}
-                                            className="text-sm flex justify-between items-center"
-                                        >
-                                            <span className="font-bold truncate text-foreground">
-                                                {log.itemName}
-                                            </span>
-                                            <span className="text-xs font-mono bg-muted/20 px-1 border border-border text-muted-foreground">
-                                                -{log.quantity}
-                                            </span>
-                                        </li>
-                                    ))}
-                                    {logs.length === 0 && (
-                                        <li className="text-xs text-muted-foreground italic">
-                                            No recent activity
-                                        </li>
-                                    )}
-                                </ul>
-                            </div>
-                            <div className="border-2 border-border bg-card p-6 shadow-md rounded-none">
-                                <div className="flex justify-between items-center mb-4">
-                                    <h3 className="font-head font-black uppercase text-lg text-foreground">
-                                        Tips
-                                    </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mt-12">
+                    <Card className="border-2 border-border p-8 bg-secondary rounded-none shadow-lg text-secondary-foreground">
+                        <h3 className="font-head font-black uppercase mb-2 text-xl">
+                            Receipt Scanner
+                        </h3>
+                        <p className="text-sm font-medium mb-6 text-secondary-foreground/80">
+                            Go to the dedicated scanner page for multi-item review.
+                        </p>
+                        <Link href="/scanner">
+                            <Button className="w-full h-12 border-2 border-secondary-foreground bg-background text-foreground font-bold rounded-none hover:bg-primary hover:text-primary-foreground shadow-sm transition-all">
+                                <Upload className="mr-2 w-4 h-4" /> Launch Scanner
+                            </Button>
+                        </Link>
+                    </Card>
+                    <Card className="border-2 border-border p-8 bg-secondary rounded-none shadow-lg text-secondary-foreground">
+                        <h3 className="font-head font-black uppercase mb-2 text-xl">
+                            Food Scan
+                        </h3>
+                        <p className="text-sm font-medium mb-6 text-secondary-foreground/80">
+                            Scan food items from receipts or labels instantly.
+                        </p>
+                        <Link href="/upload">
+                            <Button className="w-full h-12 border-2 border-secondary-foreground bg-background text-foreground font-bold rounded-none hover:bg-primary hover:text-primary-foreground shadow-sm transition-all">
+                                <Camera className="mr-2 w-4 h-4" /> Scan Food
+                            </Button>
+                        </Link>
+                    </Card>
+                    <Card className="border-2 border-border p-8 bg-secondary rounded-none shadow-lg text-secondary-foreground">
+                        <h3 className="font-head font-black uppercase mb-2 text-xl">
+                            Sustaina-Chef
+                        </h3>
+                        <p className="text-sm font-medium mb-6 text-secondary-foreground/80">
+                            Don't know what to cook? Let AI decide.
+                        </p>
+                        <Link href="/recipes">
+                            <Button className="w-full h-12 border-2 border-secondary-foreground bg-background text-foreground font-bold rounded-none hover:bg-primary hover:text-primary-foreground shadow-sm transition-all">
+                                <ChefHat className="mr-2 w-4 h-4" /> Open Chef
+                            </Button>
+                        </Link>
+                    </Card>
+                    <div className="border-2 border-border bg-card p-6 shadow-md rounded-none">
+                        <h3 className="font-head font-black uppercase text-lg mb-4 border-b-2 border-border pb-2 text-foreground">
+                            Recent Logs
+                        </h3>
+                        <ul className="space-y-3">
+                            {logs.map((log) => (
+                                <li
+                                    key={log.id}
+                                    className="text-sm flex justify-between items-center"
+                                >
+                                    <span className="font-bold truncate text-foreground">
+                                        {log.itemName}
+                                    </span>
+                                    <span className="text-xs font-mono bg-muted/20 px-1 border border-border text-muted-foreground">
+                                        -{log.quantity}
+                                    </span>
+                                </li>
+                            ))}
+                            {logs.length === 0 && (
+                                <li className="text-xs text-muted-foreground italic">
+                                    No recent activity
+                                </li>
+                            )}
+                        </ul>
+                    </div>
+                    <div className="border-2 border-border bg-card p-6 shadow-md rounded-none">
+                        <div className="flex justify-between items-center mb-4">
+                            <h3 className="font-head font-black uppercase text-lg text-foreground">
+                                Tips
+                            </h3>
+                            <Link
+                                href="/resources"
+                                className="text-xs font-bold underline decoration-2 hover:text-primary text-foreground"
+                            >
+                                VIEW ALL
+                            </Link>
+                        </div>
+                        <div className="space-y-4">
+                            {resources.map((res) => (
+                                <div
+                                    key={res.id}
+                                    className="text-sm border-l-4 border-primary pl-3"
+                                >
+                                    <p className="font-bold leading-tight text-foreground">
+                                        {res.title}
+                                    </p>
                                     <Link
-                                        href="/resources"
-                                        className="text-xs font-bold underline decoration-2 hover:text-primary text-foreground"
+                                        href={`/resources`}
+                                        className="text-[10px] uppercase font-bold text-muted-foreground hover:text-primary flex items-center mt-1"
                                     >
-                                        VIEW ALL
+                                        Read <ArrowRight className="w-3 h-3 ml-1" />
                                     </Link>
                                 </div>
-                                <div className="space-y-4">
-                                    {resources.map((res) => (
-                                        <div
-                                            key={res.id}
-                                            className="text-sm border-l-4 border-primary pl-3"
-                                        >
-                                            <p className="font-bold leading-tight text-foreground">
-                                                {res.title}
-                                            </p>
-                                            <Link
-                                                href={`/resources`}
-                                                className="text-[10px] uppercase font-bold text-muted-foreground hover:text-primary flex items-center mt-1"
-                                            >
-                                                Read <ArrowRight className="w-3 h-3 ml-1" />
-                                            </Link>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
+                            ))}
                         </div>
                     </div>
+                </div>
                 </div>
             </main>
             <Footer />
