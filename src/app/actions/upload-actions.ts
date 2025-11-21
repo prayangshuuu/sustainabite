@@ -77,10 +77,13 @@ export async function getUploads() {
  */
 export async function deleteImageUpload(uploadId: string) {
     const session = await getSession();
-    if (!session?.userId) throw new Error("Unauthorized");
+    if (!session?.userId || typeof session.userId !== 'string') {
+        throw new Error("Unauthorized");
+    }
 
+    const userId = session.userId as string;
     const upload = await prisma.imageUpload.findFirst({
-        where: { id: uploadId, userId: session.userId },
+        where: { id: uploadId, userId },
     });
 
     if (!upload) {
