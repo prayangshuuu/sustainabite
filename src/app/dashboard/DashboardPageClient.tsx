@@ -27,8 +27,7 @@ import {
     XCircle,
     Camera,
     Loader,
-    ChefHat,
-    UploadCloud
+    ChefHat
 } from "lucide-react";
 import { logConsumption, addToInventory } from "@/app/actions/dashboard-actions";
 import { confirmReception, releaseClaimByUser } from "@/app/actions/share-actions";
@@ -37,8 +36,8 @@ import { DonateModal } from "@/components/share/DonateModal";
 import { User, InventoryItem, ConsumptionLog, Resource, CommunityPost } from "@prisma/client";
 import dynamic from "next/dynamic";
 import { toast } from "sonner";
-import { formatDistanceToNowStrict } from "date-fns";
-import { useOCRProcessor, OCRResult } from "@/components/inventory/OCRProcessor";
+import { formatDistanceToNowStrict, addDays } from "date-fns";
+import { useOCRProcessor, ParsedLine } from "@/components/inventory/OCRProcessor";
 
 const LocationMap = dynamic(
     () => import("@/components/share/LocationMap").then((mod) => mod.LocationMap),
@@ -130,7 +129,7 @@ export default function DashboardPageClient({
     const [isPending, startTransition] = useTransition();
     const { isProcessing, progress, processImage } = useOCRProcessor();
     const fileInputRef = useRef<HTMLInputElement>(null);
-    const [detectedItems, setDetectedItems] = useState<(OCRResult & { isSelected?: boolean })[]>([]);
+    const [detectedItems, setDetectedItems] = useState<(ParsedLine & { isSelected?: boolean })[]>([]);
     const [quickAddCategory, setQuickAddCategory] = useState("Other");
 
     const expiryDate = activeClaim
@@ -170,7 +169,7 @@ export default function DashboardPageClient({
                 results.map((item) => ({ ...item, isSelected: true }))
             );
             toast.success("Scan Complete!", {
-                description: `${results.length} unique items detected.`,
+                description: `${results.length} items detected for review.`,
             });
         } else {
             toast.error("Scan Failed", {
@@ -184,11 +183,11 @@ export default function DashboardPageClient({
             const itemsToSave = detectedItems
                 .filter((item) => item.isSelected)
                 .map((item) => ({
-                    name: item.name,
-                    category: item.category,
+                    name: item.matchedName || item.name,
+                    category: item.matchedCategory || "Other",
                     quantity: Number(item.quantity),
-                    expiry: Number(item.expiry),
-                    unit: "pcs",
+                    expiryDate: item.expiryDate || addDays(new Date(), item.matchedExpiryDays || 7),
+                    unit: item.unit || "pcs",
                 }));
 
             if (itemsToSave.length === 0) {
@@ -229,7 +228,7 @@ export default function DashboardPageClient({
                                 Expires in: {timeLeft}
                             </Badge>
                         </div>
-                        <Card className="border-2 border-border p-0 overflow-hidden shadow-xl rounded-none bg-card">
+                        <Card className="border-2 border-border shadow-xl rounded-none bg-card p-0 overflow-hidden">
                             <div className="grid grid-cols-1 lg:grid-cols-2">
                                 <div className="p-6 space-y-4">
                                     <h3 className="font-head font-bold text-2xl text-foreground">
@@ -300,8 +299,8 @@ export default function DashboardPageClient({
                                                     )
                                                 }
                                                 disabled={isPending}
-                                                variant="destructive"
-                                                className="w-full h-14 border-2 border-border rounded-none font-bold shadow-lg text-lg"
+                                                variant="outline"
+                                                className="w-full h-14 border-2 border-destructive text-destructive rounded-none font-bold shadow-lg text-lg hover:bg-destructive hover:text-destructive-foreground"
                                             >
                                                 <XCircle className="w-5 h-5 mr-2" />
                                                 Release
@@ -373,7 +372,7 @@ export default function DashboardPageClient({
 
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                     <div className="lg:col-span-2 space-y-6">
-                        <div className="flex justify-between items-end border-b-2 border-border pb-4 mb-6">
+                        <div className="flex justify-between items-end border-b-2 border-border pb-4">
                             <h2 className="text-2xl font-head font-black uppercase tracking-tight text-foreground">
                                 My Inventory
                             </h2>
@@ -492,7 +491,7 @@ export default function DashboardPageClient({
                                             key={index}
                                             className="flex items-center gap-2 text-sm p-2 rounded-none"
                                             style={{
-                                                backgroundColor: item.isMatch
+                                                backgroundColor: item.isExactMatch
                                                     ? "var(--accent)"
                                                     : "transparent",
                                             }}
@@ -515,13 +514,13 @@ export default function DashboardPageClient({
                                                     setDetectedItems(newItems);
                                                 }}
                                                 className={`flex-1 bg-transparent p-1 border-2 rounded-none ${
-                                                    item.isMatch
+                                                    item.isExactMatch
                                                         ? "border-transparent"
                                                         : "border-dashed border-yellow-500"
                                                 }`}
                                             />
                                             <span className="text-muted-foreground w-24">
-                                                {item.category}
+                                                {item.matchedCategory || "Other"}
                                             </span>
                                         </div>
                                     ))}
@@ -542,7 +541,8 @@ export default function DashboardPageClient({
                             </Card>
                         )}
 
-                        <div className="space-y-3 mt-6">
+                        <section>
+                            <div className="space-y-3 mt-6">
                             {inventory.map((item) => (
                                 <div
                                     key={item.id}
@@ -623,10 +623,10 @@ export default function DashboardPageClient({
                                     No items tracked. Add something above!
                                 </div>
                             )}
-                        </div>
-                    </section>
+                            </div>
+                        </section>
 
-                    <section>
+                        <section>
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
                             <Card className="border-2 border-border p-8 bg-secondary rounded-none shadow-lg text-secondary-foreground">
                                 <h3 className="font-head font-black uppercase mb-2 text-xl">
@@ -712,6 +712,7 @@ export default function DashboardPageClient({
                             </div>
                         </div>
                     </section>
+                    </div>
                 </div>
             </main>
             <Footer />

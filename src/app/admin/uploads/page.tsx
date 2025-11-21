@@ -53,7 +53,7 @@ export default async function AdminUploadsPage() {
                                             </Button>
                                         </Link>
                                         <form action={deleteImageUploadByAdmin.bind(null, upload.id)}>
-                                            <Button variant="destructive" size="sm" type="submit" className="border-2 border-border rounded-none">
+                                            <Button variant="outline" size="sm" type="submit" className="border-2 border-destructive text-destructive rounded-none hover:bg-destructive hover:text-destructive-foreground">
                                                 <Trash2 className="w-4 h-4" />
                                             </Button>
                                         </form>
